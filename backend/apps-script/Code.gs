@@ -1,5 +1,5 @@
 /**
- * Design Canvas backend: your own Google Sheet is the database, a folder in your own Drive holds photos.
+ * The Taste Canvas backend: your own Google Sheet is the database, a folder in your own Drive holds photos.
  * Nothing leaves your Google account except to the devices you give the link and passcode to.
  *
  * Setup (once), this file is all you need:
@@ -19,14 +19,14 @@
 const ITEM_COLUMNS = ['id', 'kind', 'createdAt', 'source', 'title', 'note', 'url', 'imageRef', 'tags', 'subject', 'description', 'placed', 'x', 'y', 'groupId', 'json'];
 const GROUP_COLUMNS = ['id', 'label', 'x', 'y', 'w', 'h', 'json'];
 const EDITABLE_ITEM_FIELDS = ['title', 'note', 'tags']; // hand edits to these cells flow back into the app
-const FOLDER_NAME = 'Design Canvas captures';
+const FOLDER_NAME = 'The Taste Canvas captures';
 const VIEW_SHEET = 'View';
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (!p.action) {
     return HtmlService.createHtmlOutput(CAPTURE_HTML)
-      .setTitle('Design Canvas capture')
+      .setTitle('The Taste Canvas capture')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
@@ -48,7 +48,7 @@ function captureFromPage(passcode, payload) {
 function setup() {
   ensureAll_();
   folder_();
-  Logger.log('Design Canvas is set up. Now deploy it as a web app.');
+  Logger.log('The Taste Canvas is set up. Now deploy it as a web app.');
 }
 
 function handle_(action, p, passcode) {
@@ -161,7 +161,7 @@ function ensureSheet_(name, columns) {
   }
   if (sh.getFrozenRows() < 1) sh.setFrozenRows(1);
   if (!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) {
-    sh.protect().setDescription('Design Canvas writes here. Edit by hand only if you need to; the View tab is free to play with.').setWarningOnly(true);
+    sh.protect().setDescription('The Taste Canvas writes here. Edit by hand only if you need to; the View tab is free to play with.').setWarningOnly(true);
   }
   return { sh, col, width };
 }
@@ -290,7 +290,7 @@ const CAPTURE_HTML = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#14161a">
-<title>Design Canvas capture</title>
+<title>The Taste Canvas capture</title>
 <style>
   :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --text:#eef0f3; --muted:#9aa1ad; --accent:#f2b84b; --ok:#6fcf97; --bad:#ff7a7a; }
   * { box-sizing: border-box; }

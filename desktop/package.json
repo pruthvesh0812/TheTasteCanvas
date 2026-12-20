@@ -1,7 +1,8 @@
 {
-  "name": "design-canvas",
+  "name": "the-taste-canvas",
+  "productName": "The Taste Canvas",
   "version": "0.1.0",
-  "description": "Design Canvas POC: a spatial inspiration library with phone capture",
+  "description": "The Taste Canvas POC: a spatial inspiration library with phone capture",
   "main": "main.js",
   "private": true,
   "scripts": {

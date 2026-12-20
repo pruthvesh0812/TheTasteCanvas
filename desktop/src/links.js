@@ -19,7 +19,7 @@ function meta(html, names) {
 
 async function readPage(url) {
   if (!/^https?:\/\//i.test(url)) throw new Error('Only http and https links can be read');
-  const res = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (DesignCanvas POC)', Accept: 'text/html,application/xhtml+xml' }, signal: AbortSignal.timeout(15000) });
+  const res = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (TheTasteCanvas POC)', Accept: 'text/html,application/xhtml+xml' }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error('The page answered ' + res.status);
   const type = res.headers.get('content-type') || '';
   if (/application\/pdf/.test(type)) return { title: decodeURIComponent(url.split('/').pop() || 'PDF'), description: 'PDF document', image: '', text: '' };
@@ -41,7 +41,7 @@ async function readPage(url) {
 }
 
 async function downloadImage(url) {
-  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (DesignCanvas POC)' }, signal: AbortSignal.timeout(15000) });
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (TheTasteCanvas POC)' }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error('image ' + res.status);
   const mime = (res.headers.get('content-type') || 'image/jpeg').split(';')[0];
   if (!/^image\//.test(mime)) throw new Error('not an image');

@@ -34,7 +34,7 @@ async function viaOpenRouter(r, { system, text, images = [], maxTokens }) {
   const content = [{ type: 'text', text }].concat(images.map(img => ({ type: 'image_url', image_url: { url: `data:${img.mime};base64,${img.buffer.toString('base64')}` } })));
   const res = await fetch((process.env.OPENROUTER_BASE_URL || DEFAULTS.openrouterBase) + '/chat/completions', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${r.key}`, 'Content-Type': 'application/json', 'X-Title': 'Design Canvas' },
+    headers: { Authorization: `Bearer ${r.key}`, 'Content-Type': 'application/json', 'X-Title': 'The Taste Canvas' },
     body: JSON.stringify({ model: r.model, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content }] }),
     signal: AbortSignal.timeout(180000),
   });

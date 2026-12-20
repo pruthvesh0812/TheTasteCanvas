@@ -1,4 +1,4 @@
-/* Design Canvas renderer: inbox, infinite canvas, groups, inspector, gather selector, synthesis. */
+/* The Taste Canvas renderer: inbox, infinite canvas, groups, inspector, gather selector, synthesis. */
 (() => {
   const $ = id => document.getElementById(id);
   const M = window.DCMatch;

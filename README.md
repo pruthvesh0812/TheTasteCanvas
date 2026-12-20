@@ -1,9 +1,9 @@
-# Design Canvas (POC)
+# The Taste Canvas (POC)
 
 A personal inspiration library on a 2D canvas. Snap things on your phone, they land in the desktop app's inbox, you arrange them in groups, and you type a word like `portrait` to pull every match to your cursor.
 
 ```
-design-canvas/
+TheTasteCanvas/
   backend/apps-script/   Google Sheets + Drive backend, also serves the phone capture page
   capture/index.html     the same capture page, for hosting anywhere you like later
   desktop/               the Electron canvas app
@@ -12,11 +12,11 @@ design-canvas/
 
 ## Your data stays in your Google account
 
-Design Canvas has no server of its own. Everything you capture goes into a Google Sheet and a Drive folder that you own:
+The Taste Canvas has no server of its own. Everything you capture goes into a Google Sheet and a Drive folder that you own:
 
-- The script runs inside your own Google account, as you. Nobody else, including the makers of Design Canvas, can see your sheet, your photos or your passcode.
+- The script runs inside your own Google account, as you. Nobody else, including the makers of The Taste Canvas, can see your sheet, your photos or your passcode.
 - The only way in is the web app link plus the passcode you choose. Change the passcode in Script Properties any time to lock out an old device.
-- You can open the sheet and see every row, export it, or delete it. Stopping is as simple as deleting the sheet and the "Design Canvas captures" folder.
+- You can open the sheet and see every row, export it, or delete it. Stopping is as simple as deleting the sheet and the "The Taste Canvas captures" folder.
 - The desktop app keeps a cache of photos on your computer so it doesn't download them twice.
 
 If you share the sheet with someone as viewer or commenter, they can look at your library (the View tab is the easy one to read) but can't change it.
@@ -42,7 +42,7 @@ The script is built to survive hand edits:
 - If a row's `json` cell gets damaged, it rebuilds the record from the readable columns.
 - Edits you make to **title**, **note** or **tags** in the items tab show up in the app.
 
-Photos go to a Drive folder "Design Canvas captures" that the script makes on first use.
+Photos go to a Drive folder "The Taste Canvas captures" that the script makes on first use.
 
 To check the script's logic without Google: `node backend/test/sheet-script.test.js` (it runs Code.gs against a small fake of Sheets).
 

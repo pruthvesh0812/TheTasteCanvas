@@ -219,7 +219,7 @@ app.whenReady().then(() => {
   });
   try { openStore(); } catch (e) { store = new LocalStore(path.join(userDir(), 'local-data')); }
   win = new BrowserWindow({
-    width: 1440, height: 900, backgroundColor: '#121317', title: 'Design Canvas',
+    width: 1440, height: 900, backgroundColor: '#121317', title: 'The Taste Canvas',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
