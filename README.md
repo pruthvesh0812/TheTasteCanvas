@@ -1,0 +1,125 @@
+# Design Canvas (POC)
+
+A personal inspiration library on a 2D canvas. Snap things on your phone, they land in the desktop app's inbox, you arrange them in groups, and you type a word like `portrait` to pull every match to your cursor.
+
+```
+design-canvas/
+  backend/apps-script/   Google Sheets + Drive backend, also serves the phone capture page
+  capture/index.html     the same capture page, for hosting anywhere you like later
+  desktop/               the Electron canvas app
+  docs/                  screenshots from a test run
+```
+
+## Your data stays in your Google account
+
+Design Canvas has no server of its own. Everything you capture goes into a Google Sheet and a Drive folder that you own:
+
+- The script runs inside your own Google account, as you. Nobody else, including the makers of Design Canvas, can see your sheet, your photos or your passcode.
+- The only way in is the web app link plus the passcode you choose. Change the passcode in Script Properties any time to lock out an old device.
+- You can open the sheet and see every row, export it, or delete it. Stopping is as simple as deleting the sheet and the "Design Canvas captures" folder.
+- The desktop app keeps a cache of photos on your computer so it doesn't download them twice.
+
+If you share the sheet with someone as viewer or commenter, they can look at your library (the View tab is the easy one to read) but can't change it.
+
+## 1. Backend: your own Google Sheet (about 5 minutes, easiest at a computer)
+
+1. Make a blank Google Sheet, then **Extensions > Apps Script**.
+2. Replace everything in `Code.gs` with `backend/apps-script/Code.gs` (one file; the phone page is inside it). Save.
+3. **Project Settings** (gear) **> Script Properties > Add script property**: name `PASSCODE`, value any long random string you choose. Treat it like a password.
+4. Optional: choose `setup` in the function menu at the top and press **Run**. It builds the tabs and asks for Google's permission (Sheets and Drive) right away.
+5. **Deploy > New deployment**, type **Web app**. Execute as **Me**, who has access **Anyone**. Deploy, allow the permission prompts if you skipped step 4, and copy the URL that ends in `/exec`.
+
+After you change `Code.gs` later: **Deploy > Manage deployments > Edit > Version: New version** so the same URL picks it up.
+
+### What's in the sheet, and why editing it won't break anything
+
+- **items** and **groups**: the app's data, one row per capture or group, plus a `json` column with the full record. They carry a "you're editing app data" warning.
+- **View**: a newest-first table (captured, kind, title, note, tags, subject, link, photo) built from one formula. Sort it, filter it, copy it, build charts from it.
+
+The script is built to survive hand edits:
+- It finds columns by their header names, so you can move columns or add your own; it leaves your extra columns alone.
+- On every save it checks that the tabs and headers exist and puts back anything missing, including a deleted tab or header.
+- If a row's `json` cell gets damaged, it rebuilds the record from the readable columns.
+- Edits you make to **title**, **note** or **tags** in the items tab show up in the app.
+
+Photos go to a Drive folder "Design Canvas captures" that the script makes on first use.
+
+To check the script's logic without Google: `node backend/test/sheet-script.test.js` (it runs Code.gs against a small fake of Sheets).
+
+## 2. Phone capture
+
+Open the `/exec` URL in Chrome on your phone, enter the passcode once, then **⋮ > Add to Home screen**. That gives you a one-tap icon.
+
+The page has: Take photo (opens the camera), Upload (several at once), a link box (Reddit, YouTube, Instagram, articles, papers), a note, and "Speak a note" (Chrome's dictation). Photos are shrunk to 1600 px before upload. Everything lands in the inbox.
+
+## 3. Desktop app
+
+Needs Node 20 or newer.
+
+```
+cd desktop
+cp .env.example .env     # then add your OpenRouter and/or Gemini key
+npm install
+npm start
+```
+
+### AI provider: one toggle
+
+`desktop/.env` decides where AI calls go:
+
+```
+AI_PROVIDER=openrouter        # the default; set to gemini to call Google directly
+OPENROUTER_API_KEY=sk-or-...
+OPENROUTER_MODEL=~google/gemini-flash-latest
+GEMINI_API_KEY=AIza...
+GEMINI_MODEL=gemini-flash-latest
+```
+
+- `openrouter` uses OpenRouter with a Gemini model. If OpenRouter has no key yet but `GEMINI_API_KEY` is set, the app uses Gemini directly by itself, so a Gemini key alone is enough to start.
+- `gemini` always calls the Gemini API with your Gemini key.
+- Restart the app after editing `.env`. Settings shows "Now using: …" so you can see which one is live, and its AI provider menu can override `.env` (leave it on "Use .env" to keep the file in charge). Keys typed in Settings are stored encrypted with the OS keychain where available; keys in `.env` stay in that file, which `.gitignore` keeps out of git.
+- Both model names are aliases that follow Google's newest Flash model. I couldn't call either service from my machine, so if one answers "model not found", put a current model name in `OPENROUTER_MODEL` or `GEMINI_MODEL`.
+
+Open **Settings**:
+- **Where your library lives**: "Google Sheets", paste the `/exec` URL and the passcode. ("On this computer only" works with no setup, for trying it out.)
+- **AI provider and keys** (optional, see above): turn on photo indexing, smart gather and brief generation. The passcode is stored encrypted with the OS keychain where available.
+
+The app checks for new phone captures every 20 seconds (or press **Sync**).
+
+### Using the canvas
+
+| Do this | How |
+|---|---|
+| Put an item on the canvas | Drag it from the inbox, or "Place on canvas" in the inspector |
+| Add images from the computer | Drop files on the canvas, paste an image (Ctrl+V), or **Add images** |
+| Add a link or note | Paste a URL or text on the canvas, or **Add link or note** |
+| Pan / zoom | Scroll or trackpad to pan, middle-drag or Space+drag to pan, Ctrl+scroll to zoom |
+| Select | Click, Shift+click, or drag a box on empty canvas; Ctrl+A selects everything |
+| **Gather** | Press `/` (or Ctrl+K), type e.g. `portrait`. Matches light up as you type. **Enter** flies them to your cursor, move the mouse to carry them, click to drop, Esc puts them back |
+| Gather scope | With 2+ items selected it searches only the selection. **Tab** switches between selection, whole canvas, canvas + inbox |
+| Smart gather | **Shift+Enter** asks the AI which items fit (needs a key), for words no tag contains |
+| Group | Select items, press **G**, type a name. Drag the group by its title, resize from the bottom right corner, double-click the title to rename |
+| Remove from canvas | Delete key sends selected items back to the inbox (nothing is deleted). Delete on a selected group removes only the frame |
+| Brief | Select items or a group, **Synthesize brief**, write what you want to make, **Generate with AI**, then **Export bundle** (a folder with `brief.md`, `references.json` and the images in `refs/`) |
+
+**What the selector matches on:** title, your note, tags, the AI index (subject, description, details, uses, summary), the link's address, the item type (`photo`, `link`, `video`), the shape (`portrait`, `landscape`, `square`, from the image size, so `portrait` works even before indexing), color names from the extracted palette (`red`, `blue`, `beige`…) plus `warm` and `cool`, and `-word` to exclude.
+
+### Stage 1 indexing
+
+- Every photo gets a 5-color palette and its shape locally, with no key.
+- Links: the app reads the page's title, description and preview image with no key.
+- With an OpenRouter or Gemini key, photos get a title, subject, description, key colors, details worth noticing, tags and uses; links get a summary, tags and uses. It runs automatically on new captures (turn off in Settings) or with **Index again** in the inspector. You can edit title, note and tags any time.
+- Cost: each photo is one AI call (an image plus a short answer). Flash models are among the cheapest vision models, and Gemini's free tier may cover light use; check current prices on OpenRouter or Google AI Studio.
+
+## Swapping the database later
+
+The renderer only talks to the interface in `desktop/src/store.js` (`list`, `saveItems`, `deleteItems`, `saveGroups`, `deleteGroups`, `addCapture`, `readImage`). `LocalStore` and `SheetsStore` both implement it. A hosted version needs one more class that calls your own server, and the capture page only needs its `send()` function pointed at that server.
+
+## Not in yet
+
+- **A Claude Home screen widget.** Claude's Android widgets can't open the camera or upload photos, so phone capture is the web page above, added to the Home screen from Chrome.
+- Packaged installers (.dmg / .exe). Run with `npm start` for now; `electron-builder` can package it later.
+- Quick-assign to a group while capturing on the phone (everything lands in the inbox).
+- Video frame grabs, and reading Instagram or Reddit pages that need sign-in (those links save with the URL and your note only).
+- Undo, multi-user, and conflict handling if two devices move the same item at the same moment (last save wins).
+- Deleting an item in Sheets mode leaves its photo in the Drive folder.

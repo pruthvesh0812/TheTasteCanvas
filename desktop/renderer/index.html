@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' dcimg: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Design Canvas</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="toolbar">
+  <strong class="brand">Design Canvas</strong>
+  <button id="btnAddImages" title="Add images (or drop files on the canvas)">Add images</button>
+  <button id="btnAddLink" title="Add a link or note">Add link or note</button>
+  <span class="sep"></span>
+  <button id="btnGather" title="Type a word and pull matching items to your cursor ( / )">Gather <kbd>/</kbd></button>
+  <button id="btnGroup" title="Group the selected items ( G )">Group <kbd>G</kbd></button>
+  <button id="btnSynth" title="Turn the selected items into a creative brief">Synthesize brief</button>
+  <span class="grow"></span>
+  <span id="syncState"></span>
+  <button id="btnSync" title="Fetch new captures now">Sync</button>
+  <button id="btnZoomOut" title="Zoom out">−</button>
+  <span id="zoomLabel">100%</span>
+  <button id="btnZoomIn" title="Zoom in">+</button>
+  <button id="btnSettings">Settings</button>
+</header>
+
+<aside id="inbox">
+  <div class="inboxHead"><b>Inbox</b> <span id="inboxCount"></span></div>
+  <input id="inboxFilter" type="search" placeholder="Filter inbox">
+  <div id="inboxList"></div>
+</aside>
+
+<main id="viewport" tabindex="0">
+  <div id="world"></div>
+  <div id="marquee"></div>
+  <div id="emptyHint">Drag items from the inbox, drop image files here, or paste a link with Ctrl+V.<br>Select items, press <kbd>/</kbd> and type a word to gather matches at your cursor.</div>
+</main>
+
+<aside id="inspector"><div class="muted pad">Select one item to see its details.</div></aside>
+
+<div id="selector" hidden>
+  <input id="selectorInput" placeholder="Type to gather, e.g. portrait" autocomplete="off" spellcheck="false">
+  <div class="selectorMeta">
+    <span id="selectorScope"></span>
+    <span id="selectorCount"></span>
+  </div>
+  <div class="selectorHelp"><kbd>Enter</kbd> gather · <kbd>Shift</kbd>+<kbd>Enter</kbd> smart gather (AI) · <kbd>Tab</kbd> scope · <kbd>Esc</kbd> close</div>
+</div>
+
+<div id="carryHint" hidden>Move the mouse to carry them. Click to drop. <kbd>Esc</kbd> puts them back.</div>
+
+<div id="modal" hidden><div id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script src="match.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

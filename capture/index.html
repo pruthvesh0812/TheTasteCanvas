@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#14161a">
+<title>Design Canvas capture</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --text:#eef0f3; --muted:#9aa1ad; --accent:#f2b84b; --ok:#6fcf97; --bad:#ff7a7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:520px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:20px; margin:4px 0 16px; }
+  .big { display:flex; gap:10px; }
+  .big label, .big button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:110px;
+    border-radius:16px; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:16px; font-weight:600; cursor:pointer; }
+  .big label.primary { background:var(--accent); color:#1b1400; border-color:var(--accent); }
+  .big svg { width:30px; height:30px; }
+  input[type=file] { display:none; }
+  .field { margin-top:14px; }
+  .field span { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  input[type=url], input[type=password], input[type=text], textarea { width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; }
+  textarea { min-height:84px; resize:vertical; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > *:first-child { flex:1; }
+  .ghost { padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--text); font:inherit; cursor:pointer; }
+  .ghost.on { border-color:var(--bad); color:var(--bad); }
+  #preview { display:none; margin-top:14px; gap:8px; flex-wrap:wrap; }
+  #preview img { width:88px; height:88px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
+  #save { width:100%; margin-top:18px; min-height:52px; border-radius:26px; border:0; background:var(--accent); color:#1b1400; font:600 17px system-ui, sans-serif; cursor:pointer; }
+  #save:disabled { opacity:.5; }
+  #status { min-height:22px; margin-top:12px; color:var(--muted); font-size:14px; }
+  #status.ok { color:var(--ok); } #status.bad { color:var(--bad); }
+  #recent { margin-top:22px; border-top:1px solid var(--line); padding-top:12px; font-size:14px; color:var(--muted); }
+  #recent div { padding:6px 0; border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #setup { display:none; }
+  .hint { font-size:13px; color:var(--muted); margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Capture inspiration</h1>
+
+  <section id="setup">
+    <div class="field" id="endpointField"><span>Backend URL (your Apps Script /exec link)</span><input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div class="field"><span>Passcode (the PASSCODE you set in Script Properties)</span><input id="passcode" type="password" autocomplete="off"></div>
+    <button id="saveSetup" class="ghost" style="margin-top:12px;width:100%">Save on this phone</button>
+    <p class="hint">Kept only in this browser's storage. You enter it once.</p>
+  </section>
+
+  <section id="form">
+    <div class="big">
+      <label class="primary" for="camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Take photo
+      </label>
+      <label for="upload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>
+        Upload
+      </label>
+    </div>
+    <input id="camera" type="file" accept="image/*" capture="environment">
+    <input id="upload" type="file" accept="image/*" multiple>
+    <div id="preview"></div>
+
+    <div class="field"><span>Link (Reddit, YouTube, Instagram, article, paper)</span><input id="url" type="url" placeholder="Paste a link"></div>
+    <div class="field">
+      <span>What caught your eye?</span>
+      <div class="row"><textarea id="note" placeholder="The rhythm of the tiles, the warm ochre…"></textarea></div>
+      <button id="mic" class="ghost" type="button" style="margin-top:8px">Speak a note</button>
+    </div>
+
+    <button id="save">Save to inbox</button>
+    <div id="status"></div>
+    <div id="recent"></div>
+    <p class="hint"><a href="#" id="resetSetup" style="color:var(--muted)">Change backend or passcode</a></p>
+  </section>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const inAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
+  const store = window.localStorage;
+  let files = [];
+
+  // ---------- setup ----------
+  function configured() { return !!store.getItem('dc.passcode') && (inAppsScript || !!store.getItem('dc.endpoint')); }
+  function showSetup(on) { $('setup').style.display = on ? 'block' : 'none'; $('form').style.display = on ? 'none' : 'block'; }
+  if (inAppsScript) $('endpointField').style.display = 'none';
+  $('endpoint').value = store.getItem('dc.endpoint') || '';
+  $('saveSetup').onclick = () => {
+    if (!inAppsScript) store.setItem('dc.endpoint', $('endpoint').value.trim());
+    store.setItem('dc.passcode', $('passcode').value);
+    $('passcode').value = '';
+    showSetup(!configured());
+  };
+  $('resetSetup').onclick = e => { e.preventDefault(); showSetup(true); };
+  showSetup(!configured());
+
+  // ---------- transport ----------
+  function send(payload) {
+    const passcode = store.getItem('dc.passcode');
+    if (inAppsScript) {
+      return new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).captureFromPage(passcode, payload);
+      });
+    }
+    return fetch(store.getItem('dc.endpoint'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids a CORS preflight
+      body: JSON.stringify(Object.assign({ action: 'capture', passcode }, payload)),
+    }).then(r => r.json());
+  }
+
+  // ---------- images ----------
+  function shrink(file, max = 1600) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', 0.85);
+        URL.revokeObjectURL(img.src);
+        resolve({ base64: dataUrl.split(',')[1], mime: 'image/jpeg', name: (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', width: w, height: h });
+      };
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  function onFiles(list) {
+    files = files.concat(Array.from(list || []));
+    const box = $('preview'); box.innerHTML = '';
+    files.forEach(f => { const i = document.createElement('img'); i.src = URL.createObjectURL(f); box.appendChild(i); });
+    box.style.display = files.length ? 'flex' : 'none';
+  }
+  $('camera').onchange = e => onFiles(e.target.files);
+  $('upload').onchange = e => onFiles(e.target.files);
+
+  // ---------- voice note (Chrome on Android supports this) ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) $('mic').style.display = 'none';
+  let rec = null;
+  $('mic').onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.interimResults = false; rec.lang = navigator.language || 'en-IN';
+    rec.onresult = e => { const t = Array.from(e.results).map(r => r[0].transcript).join(' '); $('note').value = ($('note').value + ' ' + t).trim(); };
+    rec.onend = () => { rec = null; $('mic').classList.remove('on'); $('mic').textContent = 'Speak a note'; };
+    rec.start(); $('mic').classList.add('on'); $('mic').textContent = 'Listening… tap to stop';
+  };
+
+  // ---------- save ----------
+  function status(msg, kind) { $('status').textContent = msg; $('status').className = kind || ''; }
+  function addRecent(text) {
+    const list = JSON.parse(store.getItem('dc.recent') || '[]'); list.unshift(text);
+    store.setItem('dc.recent', JSON.stringify(list.slice(0, 5))); renderRecent();
+  }
+  function renderRecent() {
+    const list = JSON.parse(store.getItem('dc.recent') || '[]');
+    $('recent').innerHTML = list.length ? '<b>Saved recently</b>' : '';
+    list.forEach(t => { const d = document.createElement('div'); d.textContent = t; $('recent').appendChild(d); });
+  }
+  renderRecent();
+
+  $('save').onclick = async () => {
+    const note = $('note').value.trim(), url = $('url').value.trim();
+    if (!files.length && !url && !note) { status('Add a photo, a link or a note first.', 'bad'); return; }
+    $('save').disabled = true;
+    try {
+      const jobs = [];
+      if (files.length) {
+        for (let i = 0; i < files.length; i++) {
+          status('Saving photo ' + (i + 1) + ' of ' + files.length + '…');
+          const image = await shrink(files[i]);
+          const res = await send({ image, note, url: i === 0 ? url : '' });
+          if (!res || !res.ok) throw new Error(res && res.error || 'save failed');
+          jobs.push(res.item);
+        }
+      } else {
+        status('Saving…');
+        const res = await send({ url, note });
+        if (!res || !res.ok) throw new Error(res && res.error || 'save failed');
+        jobs.push(res.item);
+      }
+      addRecent(new Date().toLocaleTimeString() + ' · ' + (files.length ? files.length + ' photo' + (files.length > 1 ? 's' : '') : (url || note).slice(0, 60)));
+      files = []; onFiles([]); $('note').value = ''; $('url').value = ''; $('camera').value = ''; $('upload').value = '';
+      status('Saved to your inbox.', 'ok');
+    } catch (err) {
+      status('Not saved: ' + (err && err.message || err), 'bad');
+      if (String(err).includes('passcode')) showSetup(true);
+    } finally {
+      $('save').disabled = false;
+    }
+  };
+})();
+</script>
+</body>
+</html>
