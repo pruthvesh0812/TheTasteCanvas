@@ -594,8 +594,12 @@
       <label>Where your library lives</label>
       <select id="cMode"><option value="local">On this computer only</option><option value="sheets">Google Sheets (with phone capture)</option></select>
       <div id="cSheets">
-        <label>Apps Script web app URL (ends in /exec)</label><input id="cEndpoint" value="${esc(s.endpoint)}" placeholder="https://script.google.com/macros/s/…/exec">
-        <label>Passcode ${s.hasPasscode ? '(saved; type to replace)' : ''}</label><input id="cPass" type="password" autocomplete="off">
+        ${window.dcWeb ? '<div class="muted" style="margin-top:8px">New here? <a href="setup/" style="color:var(--focus)">Set up your own Google Sheet in 5 minutes</a>.</div>' : ''}
+      <label>Apps Script web app URL (ends in /exec)</label><input id="cEndpoint" value="${esc(s.endpoint)}" placeholder="https://script.google.com/macros/s/…/exec">
+        ${window.dcWeb ? `<label>How to sign in to your sheet</label>
+        <select id="cAuth"><option value="passcode">Passcode</option><option value="google">Google sign-in (no passcode)</option></select>
+        <div id="cGoogle"><label>Google client ID ${s.siteClientId ? '(leave blank to use this site\'s)' : ''}</label><input id="cClient" value="${esc(s.clientId)}" placeholder="…apps.googleusercontent.com"><div id="gBtn" style="margin-top:8px"></div></div>` : ''}
+        <div id="cPassWrap"><label>Passcode ${s.hasPasscode ? '(saved; type to replace)' : ''}</label><input id="cPass" type="password" autocomplete="off"></div>
       </div>
       <label>AI provider</label>
       <select id="cProvider">
@@ -613,11 +617,20 @@
       <label><input id="cAuto" type="checkbox" style="width:auto" ${s.autoIndex ? 'checked' : ''}> Index new captures automatically</label>
       <div class="row">${(s.hasOpenrouterKey && !s.openrouterKeyFromEnv) || (s.hasGeminiKey && !s.geminiKeyFromEnv) ? '<button id="cClearKey" class="danger">Remove saved keys</button>' : ''}<button id="cCancel">Cancel</button><button id="cSave" class="primary">Save</button></div>`);
     $('cMode').value = s.mode; $('cProvider').value = s.provider;
+    if ($('cAuth')) {
+      $('cAuth').value = s.authMode;
+      const authToggle = () => {
+        const g = $('cAuth').value === 'google';
+        $('cGoogle').style.display = g ? 'block' : 'none'; $('cPassWrap').style.display = g ? 'none' : 'block';
+        if (g && $('gBtn') && !$('gBtn').firstChild && ($('cClient').value.trim() || s.siteClientId)) window.dcWebAuth.button($('gBtn')).catch(e => { $('gBtn').textContent = String(e.message || e); });
+      };
+      $('cAuth').onchange = authToggle; authToggle();
+    }
     const toggle = () => { $('cSheets').style.display = $('cMode').value === 'sheets' ? 'block' : 'none'; };
     $('cMode').onchange = toggle; toggle();
     const save = async clearKey => {
       try {
-        await dc.settings.set({ mode: $('cMode').value, endpoint: $('cEndpoint').value, passcode: $('cPass').value, provider: $('cProvider').value, openrouterKey: $('cOrKey').value, openrouterModel: $('cOrModel').value, geminiKey: $('cGemKey').value, geminiModel: $('cGemModel').value, clearKeys: clearKey, autoIndex: $('cAuto').checked });
+        await dc.settings.set({ mode: $('cMode').value, endpoint: $('cEndpoint').value, passcode: $('cPass').value, authMode: $('cAuth') ? $('cAuth').value : 'passcode', clientId: $('cClient') ? $('cClient').value : '', provider: $('cProvider').value, openrouterKey: $('cOrKey').value, openrouterModel: $('cOrModel').value, geminiKey: $('cGemKey').value, geminiModel: $('cGemModel').value, clearKeys: clearKey, autoIndex: $('cAuto').checked });
         state.settings = await dc.settings.get();
         closeModal(); state.items.clear(); state.groups.clear(); state.selection.clear(); await load();
       } catch (e) { fail(e); }

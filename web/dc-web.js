@@ -80,11 +80,63 @@
     readImage: async ref => { const b = await idb.getBlob(ref); if (!b) throw new Error('image missing'); return b; },
   };
 
+  // ---------- Google sign-in (an alternative to the passcode) ----------
+  const auth = (() => {
+    let token = sessionStorage.getItem('dcw.idt') || '', exp = Number(sessionStorage.getItem('dcw.idt.exp') || 0), ready = null, inited = false;
+    const waiters = [];
+    const clientId = () => readCfg().clientId || (window.DC_SITE && window.DC_SITE.clientId) || '';
+    const valid = () => !!token && exp * 1000 > Date.now() + 60000;
+    const load = () => (ready = ready || new Promise((res, rej) => {
+      if (window.google && google.accounts && google.accounts.id) return res();
+      const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => res(); s.onerror = () => rej(new Error('Could not load Google sign-in. Are you offline?'));
+      document.head.appendChild(s);
+    }));
+    function onCredential(r) {
+      token = r.credential;
+      exp = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp;
+      sessionStorage.setItem('dcw.idt', token); sessionStorage.setItem('dcw.idt.exp', String(exp));
+      waiters.splice(0).forEach(w => w.res(token));
+      window.dispatchEvent(new Event('dc-signed-in'));
+    }
+    async function init() {
+      if (!clientId()) throw new Error('Add your Google client ID in Settings first.');
+      await load();
+      if (!inited) { google.accounts.id.initialize({ client_id: clientId(), callback: onCredential, auto_select: true, cancel_on_tap_outside: false }); inited = true; }
+    }
+    async function get() {
+      if (valid()) return token;
+      await init();
+      return new Promise((res, rej) => {
+        const w = { res, rej }; waiters.push(w);
+        google.accounts.id.prompt();
+        setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); window.dispatchEvent(new Event('dc-need-signin')); rej(new Error('Sign in with Google (use the button at the bottom left), then try again.')); } }, 12000);
+      });
+    }
+    async function button(el) { await init(); google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' }); }
+    return { get, button, valid };
+  })();
+  window.dcWebAuth = auth;
+  // When silent sign-in is not possible, show a Google button in the corner.
+  (() => {
+    let box;
+    window.addEventListener('dc-need-signin', async () => {
+      if (box || auth.valid()) return;
+      box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:270px;bottom:18px;z-index:80;background:#fbf8f1;border:1px solid #e3dbcb;border-radius:12px;padding:10px 12px;box-shadow:0 6px 18px rgba(43,38,34,.2);font:14px system-ui';
+      box.innerHTML = '<div style="margin-bottom:6px">Sign in to reach your library</div><div id="dcwGoogleBtn"></div>';
+      document.body.appendChild(box);
+      try { await auth.button(box.querySelector('#dcwGoogleBtn')); } catch (e) { box.textContent = String(e.message || e); }
+    });
+    window.addEventListener('dc-signed-in', () => { if (box) { box.remove(); box = null; } const b = document.getElementById('btnSync'); if (b) b.click(); });
+  })();
+
   const sheetsStore = {
     async call(action, payload = {}) {
       const c = readCfg();
       if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(c.endpoint || '')) throw new Error('The Apps Script URL should start with https://script.google.com/');
-      const res = await fetch(c.endpoint, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, passcode: c.passcode || '', ...payload }) });
+      const cred = c.authMode === 'google' ? { idToken: await auth.get() } : { passcode: c.passcode || '' };
+      const res = await fetch(c.endpoint, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...cred, ...payload }) });
       let data; try { data = JSON.parse(await res.text()); } catch (e) { throw new Error('The backend did not answer with JSON. Check the deployment URL and that access is set to Anyone.'); }
       if (!data.ok) throw new Error(data.error || 'backend error');
       return data;
@@ -148,7 +200,7 @@
     settings: {
       async get() {
         const c = readCfg(), active = AI.resolve(aiCfg());
-        return { mode: c.mode || 'local', endpoint: c.endpoint || '', hasPasscode: !!c.passcode, autoIndex: c.autoIndex !== false,
+        return { mode: c.mode || 'local', endpoint: c.endpoint || '', hasPasscode: !!c.passcode, authMode: c.authMode === 'google' ? 'google' : 'passcode', clientId: c.clientId || '', siteClientId: (window.DC_SITE && window.DC_SITE.clientId) || '', autoIndex: c.autoIndex !== false,
           provider: c.provider || '', envProvider: '', hasOpenrouterKey: !!c.openrouterKey, openrouterKeyFromEnv: false, hasGeminiKey: !!c.geminiKey, geminiKeyFromEnv: false,
           openrouterModel: c.openrouterModel || '', geminiModel: c.geminiModel || '', defaults: AI.DEFAULTS, hasKey: active.ready, activeProvider: active.provider, activeModel: active.model };
       },
@@ -156,6 +208,7 @@
         const c = readCfg();
         c.mode = s.mode === 'sheets' ? 'sheets' : 'local'; c.endpoint = (s.endpoint || '').trim();
         if (s.passcode) c.passcode = s.passcode;
+        c.authMode = s.authMode === 'google' ? 'google' : 'passcode'; c.clientId = (s.clientId || '').trim();
         c.provider = ['openrouter', 'gemini'].includes(s.provider) ? s.provider : '';
         if (s.openrouterKey) c.openrouterKey = s.openrouterKey.trim();
         if (s.geminiKey) c.geminiKey = s.geminiKey.trim();
@@ -218,5 +271,6 @@
     },
     open: url => { if (/^https?:\/\//.test(url)) window.open(url, '_blank', 'noopener'); return true; },
   };
+  window.dcWeb = true;
   document.title = 'The Taste Canvas';
 })();

@@ -20,7 +20,11 @@ global.SpreadsheetApp = { ProtectionType: { SHEET: 'S' }, getActiveSpreadsheet: 
 const props = { PASSCODE: 'pw' };
 global.PropertiesService = { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) };
 global.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
-let uid = 0; global.Utilities = { getUuid: () => 'uuid-' + (++uid) + '-xxxxxxxx' };
+let uid = 0; global.Utilities = { getUuid: () => 'uuid-' + (++uid) + '-xxxxxxxx', DigestAlgorithm: { SHA_256: 'S' }, computeDigest: (a, s) => s, base64EncodeWebSafe: s => String(s) };
+const cacheStore = {}; global.CacheService = { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; } }) };
+global.Session = { getEffectiveUser: () => ({ getEmail: () => 'Owner@Example.com' }) };
+let tokenInfo = null, fetchCount = 0;
+global.UrlFetchApp = { fetch: () => { fetchCount++; return { getResponseCode: () => tokenInfo ? 200 : 400, getContentText: () => JSON.stringify(tokenInfo || {}) }; } };
 global.HtmlService = {}; global.ContentService = {}; global.Logger = { log() {} };
 eval(fs.readFileSync(require('path').join(__dirname, '../apps-script/Code.gs'), 'utf8').replace(/const (ITEM_COLUMNS|GROUP_COLUMNS|EDITABLE_ITEM_FIELDS|FOLDER_NAME|VIEW_SHEET|CAPTURE_HTML) =/g, 'global.$1 ='));
 const H = (a, p = {}) => handle_(a, p, 'pw');
@@ -65,4 +69,19 @@ assert.strictEqual(H('list').groups[0].label, 'Portraits');
 // delete
 assert.strictEqual(H('deleteItems', { ids: [id] }).count, 1);
 assert.strictEqual(H('list').items.length, 0);
+// Google sign-in
+props.CLIENT_ID = 'cid.apps.googleusercontent.com';
+const soon = Math.floor(Date.now() / 1000) + 3000;
+const ok = (tok, info) => { tokenInfo = info; return handle_('ping', { idToken: tok }, ''); };
+assert.strictEqual(ok('t1', { aud: props.CLIENT_ID, email: 'owner@example.com', email_verified: 'true', exp: soon }).ok, true, 'owner can sign in');
+const before = fetchCount; ok('t1', null); assert.strictEqual(fetchCount, before, 'verified token is cached');
+assert.strictEqual(ok('t2', { aud: 'other', email: 'owner@example.com', email_verified: 'true', exp: soon }).ok, false, 'wrong client id');
+assert.strictEqual(ok('t3', { aud: props.CLIENT_ID, email: 'stranger@example.com', email_verified: 'true', exp: soon }).ok, false, 'other account refused');
+assert.strictEqual(ok('t4', { aud: props.CLIENT_ID, email: 'owner@example.com', email_verified: 'false', exp: soon }).ok, false, 'unverified email');
+assert.strictEqual(ok('t5', null).ok, false, 'expired or invalid token');
+props.ALLOWED_EMAILS = 'friend@example.com, Other@x.com';
+assert.strictEqual(ok('t6', { aud: props.CLIENT_ID, email: 'Friend@Example.com', email_verified: 'true', exp: soon }).ok, true, 'allow-listed account');
+assert.strictEqual(handle_('ping', {}, 'pw').ok, true, 'passcode still works');
+assert.strictEqual(handle_('ping', {}, 'nope').ok, false);
+delete props.CLIENT_ID; assert.strictEqual(ok('t1b', { aud: 'x', email: 'owner@example.com', email_verified: 'true', exp: soon }).ok, false, 'no client id configured, token ignored');
 console.log('all apps script checks passed');

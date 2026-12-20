@@ -21,6 +21,10 @@ const GROUP_COLUMNS = ['id', 'label', 'x', 'y', 'w', 'h', 'json'];
 const EDITABLE_ITEM_FIELDS = ['title', 'note', 'tags']; // hand edits to these cells flow back into the app
 const FOLDER_NAME = 'The Taste Canvas captures';
 const VIEW_SHEET = 'View';
+// The web setup page fills this in for you. Or leave it empty and set a PASSCODE script property instead.
+const SETUP_PASSCODE = '';
+// Google sign-in: the OAuth client ID of the site that hosts the app (public, not a secret). The setup page fills it in.
+const SETUP_CLIENT_ID = '';
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -53,7 +57,7 @@ function setup() {
 
 function handle_(action, p, passcode) {
   try {
-    checkPasscode_(passcode);
+    checkAuth_(p, passcode);
     switch (action) {
       case 'ping': return { ok: true };
       case 'list': return { ok: true, items: readAll_('items', ITEM_COLUMNS, true), groups: readAll_('groups', GROUP_COLUMNS, false) };
@@ -70,10 +74,39 @@ function handle_(action, p, passcode) {
   }
 }
 
-function checkPasscode_(passcode) {
-  const expected = PropertiesService.getScriptProperties().getProperty('PASSCODE');
-  if (!expected) throw new Error('PASSCODE is not set in Script Properties');
-  if (String(passcode || '') !== expected) throw new Error('wrong passcode');
+/**
+ * Two ways in, either is enough:
+ *  - the passcode (script property PASSCODE, or SETUP_PASSCODE), or
+ *  - a Google sign-in token (p.idToken) for the owner's own Google account, or any address listed in
+ *    the ALLOWED_EMAILS script property (comma separated). Needs CLIENT_ID / SETUP_CLIENT_ID.
+ */
+function checkAuth_(p, passcode) {
+  const props = PropertiesService.getScriptProperties();
+  const expected = props.getProperty('PASSCODE') || SETUP_PASSCODE;
+  const clientId = props.getProperty('CLIENT_ID') || SETUP_CLIENT_ID;
+  if (!expected && !clientId) throw new Error('PASSCODE is not set in Script Properties (or set up Google sign-in)');
+  if (expected && passcode && String(passcode) === expected) return;
+  if (clientId && p && p.idToken) { verifyIdToken_(String(p.idToken), clientId); return; }
+  throw new Error(expected && !(p && p.idToken) ? 'wrong passcode' : 'sign in with Google first');
+}
+
+function verifyIdToken_(token, clientId) {
+  const cache = CacheService.getScriptCache();
+  const key = 'tok_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token));
+  let email = cache.get(key);
+  if (!email) {
+    const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('sign in expired, sign in with Google again');
+    const t = JSON.parse(res.getContentText());
+    if (t.aud !== clientId) throw new Error('sign in is for a different app');
+    if (String(t.email_verified) !== 'true' || !t.email) throw new Error('Google has not verified this email');
+    email = String(t.email).toLowerCase();
+    cache.put(key, email, Math.max(1, Math.min(300, Number(t.exp) - Math.floor(Date.now() / 1000))));
+  }
+  const allowed = [Session.getEffectiveUser().getEmail()]
+    .concat(String(PropertiesService.getScriptProperties().getProperty('ALLOWED_EMAILS') || '').split(','))
+    .map(e => String(e).trim().toLowerCase()).filter(Boolean);
+  if (allowed.indexOf(email) < 0) throw new Error('this Google account is not allowed');
 }
 
 /** p: { kind, note, url, title, image: {base64, mime, name, width, height}, groupId, source } */
@@ -350,12 +383,14 @@ const CAPTURE_HTML = `<!DOCTYPE html>
 
   <section id="setup">
     <div class="field" id="endpointField"><span>Backend URL (your Apps Script /exec link)</span><input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div class="field" id="googleField"><label style="font-size:14px"><input type="checkbox" id="useGoogle" style="width:auto"> Sign in with Google instead of a passcode</label><input id="clientId" type="text" placeholder="Google client ID (…apps.googleusercontent.com)" style="margin-top:6px"></div>
     <div class="field"><span>Passcode (the PASSCODE you set in Script Properties)</span><input id="passcode" type="password" autocomplete="off"></div>
     <button id="saveSetup" class="ghost" style="margin-top:12px;width:100%">Save on this phone</button>
     <p class="hint">Kept only in this browser's storage. You enter it once.</p>
   </section>
 
   <section id="form">
+    <div id="googleBar" style="display:none;margin-bottom:14px"><div class="sub" style="margin:0 0 6px">Sign in to save to your library</div><div id="googleBtn"></div></div>
     <div class="big">
       <label class="primary" for="camera">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
@@ -394,24 +429,73 @@ const CAPTURE_HTML = `<!DOCTYPE html>
   const $ = id => document.getElementById(id);
   const inAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
   const store = window.localStorage;
+  // A setup link (capture/#e=<exec url>&p=<passcode>) fills in the backend once, then removes itself from the address bar.
+  (function () {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('e') && (h.get('p') || h.get('c'))) {
+      store.setItem('dc.endpoint', h.get('e'));
+      if (h.get('c')) { store.setItem('dc.clientId', h.get('c')); store.setItem('dc.auth', 'google'); store.removeItem('dc.passcode'); } else { store.setItem('dc.passcode', h.get('p')); store.removeItem('dc.auth'); }
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  })();
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   // ---------- setup ----------
-  function configured() { return !!store.getItem('dc.passcode') && (inAppsScript || !!store.getItem('dc.endpoint')); }
+  const googleMode = () => !inAppsScript && store.getItem('dc.auth') === 'google' && !!store.getItem('dc.clientId');
+  function configured() { return (googleMode() || !!store.getItem('dc.passcode')) && (inAppsScript || !!store.getItem('dc.endpoint')); }
   function showSetup(on) { $('setup').style.display = on ? 'block' : 'none'; $('form').style.display = on ? 'none' : 'block'; }
   if (inAppsScript) $('endpointField').style.display = 'none';
   $('endpoint').value = store.getItem('dc.endpoint') || '';
+  $('clientId').value = store.getItem('dc.clientId') || ''; $('useGoogle').checked = googleMode();
+  if (inAppsScript) $('googleField').style.display = 'none';
   $('saveSetup').onclick = () => {
     if (!inAppsScript) store.setItem('dc.endpoint', $('endpoint').value.trim());
-    store.setItem('dc.passcode', $('passcode').value);
+    if ($('useGoogle').checked && $('clientId').value.trim()) { store.setItem('dc.auth', 'google'); store.setItem('dc.clientId', $('clientId').value.trim()); store.removeItem('dc.passcode'); }
+    else { store.setItem('dc.passcode', $('passcode').value); store.removeItem('dc.auth'); }
     $('passcode').value = '';
-    showSetup(!configured());
+    showSetup(!configured()); startGoogle();
   };
   $('resetSetup').onclick = e => { e.preventDefault(); showSetup(true); };
   showSetup(!configured());
 
   // ---------- transport ----------
+  // Google sign-in (only on the standalone page: Google does not allow it inside the Apps Script frame)
+  let idToken = '', idExp = 0, gisReady = null;
+  function gis() {
+    return gisReady = gisReady || new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => {
+        google.accounts.id.initialize({ client_id: store.getItem('dc.clientId'), auto_select: true, cancel_on_tap_outside: false, callback: r => {
+          idToken = r.credential; idExp = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp;
+          $('googleBar').style.display = 'none';
+        } });
+        res();
+      };
+      s.onerror = () => rej(new Error('Could not load Google sign-in'));
+      document.head.appendChild(s);
+    });
+  }
+  const tokenOk = () => idToken && idExp * 1000 > Date.now() + 60000;
+  function startGoogle() {
+    if (!googleMode()) return;
+    gis().then(() => {
+      google.accounts.id.renderButton($('googleBtn'), { theme: 'outline', size: 'large', shape: 'pill' });
+      $('googleBar').style.display = tokenOk() ? 'none' : 'block';
+      google.accounts.id.prompt();
+    }).catch(() => {});
+  }
+  async function needToken() {
+    for (let i = 0; i < 40 && !tokenOk(); i++) await new Promise(r => setTimeout(r, 250)); // silent sign-in usually lands within a second
+    if (!tokenOk()) { $('googleBar').style.display = 'block'; throw new Error('Sign in with Google first (button at the top), then Retry'); }
+    return idToken;
+  }
   function send(payload) {
+    if (googleMode()) {
+      return needToken().then(t => fetch(store.getItem('dc.endpoint'), {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: 'capture', idToken: t }, payload)),
+      }).then(r => r.json()));
+    }
     const passcode = store.getItem('dc.passcode');
     if (inAppsScript) {
       return new Promise((resolve, reject) => {
@@ -555,6 +639,7 @@ const CAPTURE_HTML = `<!DOCTYPE html>
       attempt(j).then(() => { j.state = 'done'; }, err => {
         j.state = 'failed'; j.error = String(err && err.message || err);
         if (/passcode/.test(j.error)) { showSetup(true); status('Wrong passcode. Enter it again.', 'bad'); }
+        if (/sign in/i.test(j.error) && googleMode()) { $('googleBar').style.display = 'block'; status('Sign in with Google, then tap Retry.', 'bad'); }
       }).then(() => { running--; paintJob(j); pump(); });
     }
   }
@@ -580,6 +665,7 @@ const CAPTURE_HTML = `<!DOCTYPE html>
     if (rec) rec.abort();
     status('On its way. You can take the next one.', 'ok');
   };
+  startGoogle();
 })();
 </script>
 </body>

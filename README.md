@@ -147,3 +147,15 @@ The same canvas runs in the browser. `node web/build.js` assembles it into `_sit
 Settings, keys and the passcode are stored in that browser's local storage, never in the repo. Only use the site on laptops you trust, and do not paste a key into a shared computer.
 
 Differences from the desktop app: a browser can't read other sites' pages, so a saved link is titled from its address (and the AI, if a key is set, works from the address and your note) instead of reading the page and its preview image. **Export bundle** writes the full folder in Chrome or Edge, and only `brief.md` elsewhere. Photos are shrunk to 1600 px in the browser, as on desktop.
+
+### Easier setup for other people, and Google sign-in
+
+`https://<your-user>.github.io/<repo>/setup/` walks anyone through making their own Sheet and backend in five steps (it fills in a passcode or your site's Google client ID for them, tests the link, and makes a one-time phone link). Their data stays in their own Google account.
+
+**Google sign-in instead of a passcode.** The backend also accepts a Google sign-in token from the sheet owner's own Google account (plus any addresses in a script property `ALLOWED_EMAILS`, comma separated). Nobody types or stores a password. One-time setup by whoever hosts the site:
+1. console.cloud.google.com: create a project, then **APIs & Services > OAuth consent screen** (External; scopes: just the defaults, `openid` and `email`; publish it to Production, no review is needed for these).
+2. **Credentials > Create credentials > OAuth client ID > Web application**. Under **Authorized JavaScript origins** add `https://<your-user>.github.io`. Copy the client ID.
+3. Put it in `web/site-config.js` (`clientId`), push. The client ID is public by design, not a secret.
+4. In the canvas Settings (or on `/setup/`) choose "Google sign-in". Everyone who uses the site can now lock their own backend to their own Google account with no setup of their own.
+
+If you already deployed `Code.gs` before this change: paste the new version, run `setup` once (Google asks for one new permission, to call Google's token check), then **Deploy > Manage deployments > Edit > New version**. The desktop app and the Apps Script page still use the passcode, so keep one set if you use those.

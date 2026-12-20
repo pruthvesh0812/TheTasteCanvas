@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up your own Taste Canvas</title>
+<style>
+  :root { --surface:#f7f3ec; --node:#fffefa; --node-border:#cfc6b6; --ink:#2b2622; --chrome:#8a8072; --hairline:#e6dfd0; --focus:#3f6db3; --ok:#4f7d4a; --bad:#b4483c;
+    --font:ui-rounded,"SF Pro Rounded",Nunito,"Source Sans 3",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--surface); color:var(--ink); font:16px/1.5 var(--font); }
+  main { max-width:680px; margin:0 auto; padding:32px 18px 80px; }
+  h1 { font:italic 600 30px/1.15 var(--display); margin:0 0 6px; }
+  .lead { color:var(--chrome); margin:0 0 22px; }
+  ol { list-style:none; padding:0; margin:0; counter-reset:s; }
+  li { counter-increment:s; background:var(--node); border:1px solid var(--node-border); border-radius:12px; padding:16px 16px 16px 56px; margin-bottom:12px; position:relative; }
+  li::before { content:counter(s); position:absolute; left:16px; top:15px; width:28px; height:28px; border-radius:50%; background:var(--ink); color:var(--node); display:flex; align-items:center; justify-content:center; font-weight:600; font-size:14px; }
+  li.done::before { content:"\2713"; background:var(--ok); }
+  h2 { font-size:17px; margin:0 0 4px; }
+  p { margin:4px 0 10px; } .m { color:var(--chrome); font-size:14px; }
+  button, .btn { display:inline-block; background:var(--ink); color:var(--node); border:0; border-radius:8px; padding:9px 14px; font:600 15px var(--font); cursor:pointer; text-decoration:none; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--node-border); font-weight:500; }
+  input { width:100%; padding:10px; border:1px solid var(--node-border); border-radius:8px; background:var(--node); font:inherit; color:var(--ink); }
+  input:focus, button:focus-visible { outline:2px solid var(--focus); outline-offset:1px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row input { flex:1; min-width:200px; }
+  #msg { margin-top:8px; font-size:14px; min-height:20px; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  code { background:#efe9db; padding:1px 5px; border-radius:4px; font-size:.9em; }
+  .final { display:none; } .final.on { display:block; }
+</style>
+</head>
+<body>
+<script src="../site-config.js"></script>
+<main>
+  <h1>Set up your own Taste Canvas</h1>
+  <p class="lead">Your photos and notes live in <b>your own Google Sheet and Drive</b>. Nobody else, including the person who shared this page, can see them. It takes about five minutes, once.</p>
+
+  <ol>
+    <li id="s1"><h2>Create a blank Google Sheet</h2>
+      <p class="m">Sign in to the Google account you want to keep your references in.</p>
+      <a class="btn" href="https://sheets.new" target="_blank" rel="noopener">Create a Sheet</a></li>
+
+    <li id="s2"><h2>Copy the code</h2>
+      <p><b>How should your sheet be locked?</b></p>
+      <label class="m" style="display:block"><input type="radio" name="lock" value="google" id="lockG" style="width:auto"> Sign in with Google (recommended, no password to remember)</label>
+      <label class="m" style="display:block"><input type="radio" name="lock" value="passcode" id="lockP" style="width:auto"> A passcode</label>
+      <div id="gSetup" style="margin-top:8px"><p class="m" id="gNeeds" style="display:none">This site has no Google client ID yet. Paste one here (see the README, "Google sign-in"):</p><input id="gClient" placeholder="…apps.googleusercontent.com" style="display:none"></div>
+      <div id="pSetup" style="margin-top:8px"><p class="m">Your passcode is built into the code below. Keep it somewhere safe; you enter it once on each device.</p>
+      <div class="row"><input id="pass" aria-label="Passcode" spellcheck="false"><button class="ghost" id="regen">New</button></div></div>
+      <p style="margin-top:10px">In your new Sheet: <b>Extensions → Apps Script</b>. Select everything in the editor, delete it, then paste the code and press the save icon.</p>
+      <button id="copy">Copy the code</button> <span id="copyMsg" class="m"></span></li>
+
+    <li id="s3"><h2>Switch it on</h2>
+      <p>In the Apps Script toolbar, choose <code>setup</code> in the function menu, press <b>Run</b>, and allow access.</p>
+      <p class="m">Google will say "Google hasn't verified this app". That is normal for a script you made yourself: click <b>Advanced</b>, then <b>Go to … (unsafe)</b>, then <b>Allow</b>. It only touches this Sheet and its photo folder.</p></li>
+
+    <li id="s4"><h2>Publish it</h2>
+      <p>Click <b>Deploy → New deployment</b>, then the gear and <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b> (the passcode keeps it private), then <b>Deploy</b>. Copy the link that ends in <code>/exec</code>.</p></li>
+
+    <li id="s5"><h2>Paste the link here</h2>
+      <div class="row"><input id="url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"><button id="test">Test and save</button></div>
+      <div id="gSign" style="display:none;margin-top:10px"><p class="m">Sign in with the Google account that owns the sheet, then press the button again:</p><div id="gSignBtn"></div></div>
+      <div id="msg"></div></li>
+  </ol>
+
+  <section id="final" class="final">
+    <h2>You're set. Saved in this browser.</h2>
+    <p><a class="btn" href="../">Open your canvas</a> &nbsp; <a class="btn ghost" href="../capture/">Phone capture page</a></p>
+    <p class="m">To capture from your phone: copy this one-time link and open it on the phone (message it to yourself). It fills in your link (and passcode, if you chose one), then removes them from the address bar. Anyone who gets the link can use your Sheet, so delete the message afterwards.</p>
+    <button class="ghost" id="phone">Copy phone link</button> <span id="phoneMsg" class="m"></span>
+    <p class="m">On another laptop, open the canvas, go to Settings, choose Google Sheets and paste the same link and passcode.</p>
+  </section>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const siteClient = (window.DC_SITE && window.DC_SITE.clientId) || '';
+  const gen = () => { const a = new Uint8Array(20), c = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; crypto.getRandomValues(a); return Array.from(a, n => c[n % c.length]).join(''); };
+  $('pass').value = localStorage.getItem('dc.passcode') || gen();
+  $('regen').onclick = () => { $('pass').value = gen(); };
+  const done = id => $(id).classList.add('done');
+  const mode = () => ($('lockG').checked ? 'google' : 'passcode');
+  const clientId = () => siteClient || $('gClient').value.trim();
+  function layout() {
+    const g = mode() === 'google';
+    $('gSetup').style.display = g ? 'block' : 'none'; $('pSetup').style.display = g ? 'none' : 'block';
+    $('gNeeds').style.display = $('gClient').style.display = g && !siteClient ? 'block' : 'none';
+  }
+  (siteClient ? $('lockG') : $('lockP')).checked = true;
+  $('lockG').onchange = $('lockP').onchange = layout; layout();
+
+  $('copy').onclick = async () => {
+    const pass = $('pass').value.trim(), g = mode() === 'google';
+    if (g && !/\.apps\.googleusercontent\.com$/.test(clientId())) { $('copyMsg').textContent = 'Enter a valid Google client ID (ends in .apps.googleusercontent.com).'; return; }
+    if (!g && pass.length < 8) { $('copyMsg').textContent = 'Use a passcode of at least 8 characters.'; return; }
+    try {
+      let code = await (await fetch('Code.gs')).text();
+      const p = "const SETUP_PASSCODE = '';", c = "const SETUP_CLIENT_ID = '';";
+      if (!code.includes(p) || !code.includes(c)) throw new Error('code not recognised');
+      code = g ? code.replace(c, 'const SETUP_CLIENT_ID = ' + JSON.stringify(clientId()) + ';') : code.replace(p, 'const SETUP_PASSCODE = ' + JSON.stringify(pass) + ';');
+      await navigator.clipboard.writeText(code);
+      $('copyMsg').textContent = 'Copied. Now paste it into Apps Script.'; done('s1'); done('s2');
+    } catch (e) { $('copyMsg').textContent = 'Could not copy: ' + e.message; }
+  };
+
+  let saved = null, idToken = '', gisReady = null;
+  function gis() {
+    return gisReady = gisReady || new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => { google.accounts.id.initialize({ client_id: clientId(), callback: r => { idToken = r.credential; $('gSign').style.display = 'none'; $('test').click(); } }); res(); };
+      s.onerror = () => rej(new Error('Could not load Google sign-in'));
+      document.head.appendChild(s);
+    });
+  }
+  $('test').onclick = async () => {
+    const url = $('url').value.trim(), g = mode() === 'google', msg = $('msg');
+    msg.className = ''; msg.textContent = 'Testing…';
+    if (!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec/.test(url)) { msg.className = 'bad'; msg.textContent = 'That should be the link ending in /exec from the Deploy step.'; return; }
+    const cred = {};
+    if (g) {
+      if (!idToken) {
+        try { await gis(); } catch (e) { msg.className = 'bad'; msg.textContent = e.message; return; }
+        $('gSign').style.display = 'block'; $('gSignBtn').innerHTML = '';
+        google.accounts.id.renderButton($('gSignBtn'), { theme: 'outline', size: 'large', shape: 'pill' });
+        msg.textContent = 'Sign in first.'; return;
+      }
+      cred.idToken = idToken;
+    } else cred.passcode = $('pass').value.trim();
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'ping' }, cred)) });
+      const data = JSON.parse(await res.text());
+      if (!data.ok) throw new Error(data.error === 'wrong passcode' ? 'The passcode in the pasted code does not match. Copy the code again, paste it, save, and deploy a new version.' : data.error);
+    } catch (e) {
+      idToken = '';
+      msg.className = 'bad';
+      msg.textContent = /JSON|Unexpected/.test(String(e)) ? 'No answer from that link. Check that "Who has access" is Anyone and that you copied the /exec link.' : String(e.message || e);
+      return;
+    }
+    const cfg = JSON.parse(localStorage.getItem('dcw.cfg') || '{}');
+    if (g) { Object.assign(cfg, { mode: 'sheets', endpoint: url, authMode: 'google', clientId: clientId() }); delete cfg.passcode; localStorage.setItem('dc.auth', 'google'); localStorage.setItem('dc.clientId', clientId()); localStorage.removeItem('dc.passcode'); }
+    else { Object.assign(cfg, { mode: 'sheets', endpoint: url, authMode: 'passcode', passcode: cred.passcode }); localStorage.setItem('dc.passcode', cred.passcode); localStorage.removeItem('dc.auth'); }
+    localStorage.setItem('dcw.cfg', JSON.stringify(cfg)); localStorage.setItem('dc.endpoint', url);
+    saved = { url, g, pass: cred.passcode, client: clientId() };
+    msg.className = 'ok'; msg.textContent = 'Connected.'; ['s3', 's4', 's5'].forEach(done); $('final').classList.add('on');
+  };
+  $('phone').onclick = async () => {
+    if (!saved) return;
+    const base = new URL('../capture/', location.href).href + '#e=' + encodeURIComponent(saved.url);
+    const link = saved.g ? base + '&c=' + encodeURIComponent(saved.client) : base + '&p=' + encodeURIComponent(saved.pass);
+    try { await navigator.clipboard.writeText(link); $('phoneMsg').textContent = 'Copied.'; } catch (e) { $('phoneMsg').textContent = 'Could not copy.'; }
+  };
+})();
+</script>
+</body>
+</html>
