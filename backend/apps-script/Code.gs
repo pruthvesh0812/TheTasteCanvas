@@ -289,43 +289,62 @@ const CAPTURE_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#14161a">
+<meta name="theme-color" content="#f7f3ec">
 <title>The Taste Canvas capture</title>
 <style>
-  :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --text:#eef0f3; --muted:#9aa1ad; --accent:#f2b84b; --ok:#6fcf97; --bad:#ff7a7a; }
+  /* Same paper-and-ink tokens as ThinkingCanvas: the interface defers, your captures stay vivid. */
+  :root { --surface:#f7f3ec; --node:#fffefa; --node-border:#cfc6b6; --ink:#2b2622; --chrome:#8a8072; --hairline:#e6dfd0;
+    --panel:#fbf8f1; --panel-border:#e3dbcb; --amber:#c9903a; --focus:#3f6db3; --ok:#4f7d4a; --bad:#b4483c;
+    --font:ui-rounded, "SF Pro Rounded", Nunito, "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --display:"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
   * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width:520px; margin:0 auto; padding:20px 16px 40px; }
-  h1 { font-size:20px; margin:4px 0 16px; }
+  body { margin:0; font:17px/1.4 var(--font); background:var(--surface); color:var(--ink); -webkit-tap-highlight-color:transparent; }
+  main { max-width:520px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font:italic 600 30px/1.15 var(--display); margin:6px 0 2px; letter-spacing:.2px; }
+  .sub { color:var(--chrome); font-size:14px; margin:0 0 18px; }
   .big { display:flex; gap:10px; }
-  .big label, .big button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:110px;
-    border-radius:16px; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:16px; font-weight:600; cursor:pointer; }
-  .big label.primary { background:var(--accent); color:#1b1400; border-color:var(--accent); }
-  .big svg { width:30px; height:30px; }
+  .big label { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:104px;
+    border-radius:14px; border:1px solid var(--node-border); background:var(--node); color:var(--ink); font-size:16px; font-weight:600; cursor:pointer; transition:transform .12s, border-color .12s; }
+  .big label:active { transform:scale(.97); }
+  .big label.primary { background:var(--ink); color:var(--node); border-color:var(--ink); }
+  .big svg { width:28px; height:28px; }
   input[type=file] { display:none; }
-  .field { margin-top:14px; }
-  .field span { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
-  input[type=url], input[type=password], input[type=text], textarea { width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; }
+  .field { margin-top:16px; }
+  .field > span { display:block; font-size:13px; color:var(--chrome); margin-bottom:6px; }
+  input[type=url], input[type=password], input[type=text], textarea { width:100%; padding:12px; border-radius:10px; border:1px solid var(--node-border); background:var(--node); color:var(--ink); font:inherit; }
+  input:focus, textarea:focus { outline:2px solid var(--focus); outline-offset:1px; border-color:transparent; }
   textarea { min-height:84px; resize:vertical; }
-  .row { display:flex; gap:8px; align-items:center; }
-  .row > *:first-child { flex:1; }
-  .ghost { padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--text); font:inherit; cursor:pointer; }
-  .ghost.on { border-color:var(--bad); color:var(--bad); }
+  .ghost { padding:11px 14px; border-radius:10px; border:1px solid var(--node-border); background:transparent; color:var(--ink); font:inherit; cursor:pointer; }
+  .ghost.on { border-color:var(--bad); color:var(--bad); background:#fbeeeb; }
+  #mic { margin-top:8px; display:inline-flex; gap:8px; align-items:center; }
+  #mic svg { width:16px; height:16px; }
+  #heard { min-height:18px; margin-top:6px; font-size:14px; color:var(--chrome); font-style:italic; }
+  #micMsg { margin-top:4px; font-size:13px; color:var(--bad); }
   #preview { display:none; margin-top:14px; gap:8px; flex-wrap:wrap; }
-  #preview img { width:88px; height:88px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
-  #save { width:100%; margin-top:18px; min-height:52px; border-radius:26px; border:0; background:var(--accent); color:#1b1400; font:600 17px system-ui, sans-serif; cursor:pointer; }
-  #save:disabled { opacity:.5; }
-  #status { min-height:22px; margin-top:12px; color:var(--muted); font-size:14px; }
+  #preview .th { position:relative; width:84px; height:84px; }
+  #preview img { width:100%; height:100%; object-fit:cover; border-radius:10px; border:1px solid var(--node-border); }
+  #preview button { position:absolute; top:-6px; right:-6px; width:24px; height:24px; border-radius:50%; border:1px solid var(--node-border); background:var(--node); color:var(--ink); font-size:14px; line-height:1; padding:0; cursor:pointer; }
+  #save { width:100%; margin-top:20px; min-height:52px; border-radius:26px; border:0; background:var(--ink); color:var(--node); font:600 17px var(--font); cursor:pointer; }
+  #save:active { transform:scale(.98); }
+  #status { min-height:22px; margin-top:12px; color:var(--chrome); font-size:14px; }
   #status.ok { color:var(--ok); } #status.bad { color:var(--bad); }
-  #recent { margin-top:22px; border-top:1px solid var(--line); padding-top:12px; font-size:14px; color:var(--muted); }
-  #recent div { padding:6px 0; border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #queue { margin-top:18px; border-top:1px solid var(--hairline); padding-top:10px; font-size:14px; }
+  #queue:empty { display:none; }
+  #queue .job { display:flex; gap:8px; align-items:center; padding:7px 0; border-bottom:1px solid var(--hairline); }
+  #queue .job .t { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #queue .job .s { color:var(--chrome); }
+  #queue .job.done .s { color:var(--ok); } #queue .job.failed .s { color:var(--bad); }
+  #queue .job button { padding:4px 10px; font-size:13px; }
+  #queue .job .dot { width:8px; height:8px; border-radius:50%; background:var(--node-border); flex:none; }
+  #queue .job.sending .dot { background:var(--amber); animation:pulse 1s infinite; } #queue .job.done .dot { background:var(--ok); } #queue .job.failed .dot { background:var(--bad); }
+  @keyframes pulse { 50% { opacity:.3; } }
   #setup { display:none; }
-  .hint { font-size:13px; color:var(--muted); margin-top:6px; }
+  .hint { font-size:13px; color:var(--chrome); margin-top:6px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Capture inspiration</h1>
+  <p class="sub">Snap it, note it, move on. It lands in your inbox.</p>
 
   <section id="setup">
     <div class="field" id="endpointField"><span>Backend URL (your Apps Script /exec link)</span><input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec"></div>
@@ -352,14 +371,19 @@ const CAPTURE_HTML = `<!DOCTYPE html>
     <div class="field"><span>Link (Reddit, YouTube, Instagram, article, paper)</span><input id="url" type="url" placeholder="Paste a link"></div>
     <div class="field">
       <span>What caught your eye?</span>
-      <div class="row"><textarea id="note" placeholder="The rhythm of the tiles, the warm ochre…"></textarea></div>
-      <button id="mic" class="ghost" type="button" style="margin-top:8px">Speak a note</button>
+      <textarea id="note" placeholder="The rhythm of the tiles, the warm ochre…"></textarea>
+      <button id="mic" class="ghost" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+        <span id="micLabel">Speak a note</span>
+      </button>
+      <div id="heard"></div>
+      <div id="micMsg"></div>
     </div>
 
     <button id="save">Save to inbox</button>
     <div id="status"></div>
-    <div id="recent"></div>
-    <p class="hint"><a href="#" id="resetSetup" style="color:var(--muted)">Change backend or passcode</a></p>
+    <div id="queue"></div>
+    <p class="hint"><a href="#" id="resetSetup" style="color:var(--chrome)">Change backend or passcode</a></p>
   </section>
 </main>
 
@@ -368,7 +392,7 @@ const CAPTURE_HTML = `<!DOCTYPE html>
   const $ = id => document.getElementById(id);
   const inAppsScript = typeof google !== 'undefined' && google.script && google.script.run;
   const store = window.localStorage;
-  let files = [];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   // ---------- setup ----------
   function configured() { return !!store.getItem('dc.passcode') && (inAppsScript || !!store.getItem('dc.endpoint')); }
@@ -399,86 +423,160 @@ const CAPTURE_HTML = `<!DOCTYPE html>
     }).then(r => r.json());
   }
 
-  // ---------- images ----------
-  function shrink(file, max = 1600) {
+  // ---------- images: shrink in the background the moment a photo is picked ----------
+  const MAX_SIDE = 1600, QUALITY = 0.8;
+  function toBase64(blob) {
     return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-        const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
-        const dataUrl = c.toDataURL('image/jpeg', 0.85);
-        URL.revokeObjectURL(img.src);
-        resolve({ base64: dataUrl.split(',')[1], mime: 'image/jpeg', name: (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', width: w, height: h });
-      };
-      img.onerror = reject;
-      img.src = URL.createObjectURL(file);
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',')[1]);
+      r.onerror = reject;
+      r.readAsDataURL(blob);
     });
   }
-  function onFiles(list) {
-    files = files.concat(Array.from(list || []));
-    const box = $('preview'); box.innerHTML = '';
-    files.forEach(f => { const i = document.createElement('img'); i.src = URL.createObjectURL(f); box.appendChild(i); });
-    box.style.display = files.length ? 'flex' : 'none';
+  async function decode(file) {
+    if (window.createImageBitmap) {
+      try { const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); return { src: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close && bmp.close() }; } catch (e) { /* fall through */ }
+    }
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => resolve({ src: img, w: img.naturalWidth, h: img.naturalHeight, close: () => URL.revokeObjectURL(url) });
+      img.onerror = reject;
+      img.src = url;
+    });
   }
-  $('camera').onchange = e => onFiles(e.target.files);
-  $('upload').onchange = e => onFiles(e.target.files);
+  async function shrink(file) {
+    const d = await decode(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(d.w, d.h));
+    const w = Math.round(d.w * scale), h = Math.round(d.h * scale);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(d.src, 0, 0, w, h);
+    d.close();
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', QUALITY));
+    return { base64: await toBase64(blob), mime: 'image/jpeg', name: (file.name || 'photo').replace(/\\.\\w+$/, '') + '.jpg', width: w, height: h };
+  }
 
-  // ---------- voice note (Chrome on Android supports this) ----------
+  let picked = []; // { file, thumb, ready: Promise<image> }
+  function renderPreview() {
+    const box = $('preview'); box.innerHTML = '';
+    picked.forEach((p, i) => {
+      const th = el('div', 'th'), img = el('img'), x = el('button', '', '×');
+      img.src = p.thumb; x.type = 'button'; x.setAttribute('aria-label', 'Remove photo');
+      x.onclick = () => { URL.revokeObjectURL(p.thumb); picked.splice(i, 1); renderPreview(); };
+      th.appendChild(img); th.appendChild(x); box.appendChild(th);
+    });
+    box.style.display = picked.length ? 'flex' : 'none';
+  }
+  function onFiles(list) {
+    Array.from(list || []).forEach(file => {
+      const p = { file, thumb: URL.createObjectURL(file) };
+      p.ready = shrink(file); p.ready.catch(() => {}); // starts now, so Save has nothing left to wait for
+      picked.push(p);
+    });
+    renderPreview();
+  }
+  $('camera').onchange = e => { onFiles(e.target.files); e.target.value = ''; };
+  $('upload').onchange = e => { onFiles(e.target.files); e.target.value = ''; };
+
+  // ---------- voice note ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) $('mic').style.display = 'none';
+  const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
   let rec = null;
+  function micMessage(code) {
+    switch (code) {
+      case 'not-allowed': case 'service-not-allowed':
+        return inFrame && inAppsScript
+          ? 'Chrome blocks the microphone inside Google\\u2019s page frame. Host capture/index.html on any https page (see the README) to dictate, or type the note.'
+          : 'Microphone is blocked. Tap the lock icon in Chrome\\u2019s address bar, allow Microphone for this site, then try again.';
+      case 'no-speech': return 'Didn\\u2019t hear anything. Tap and try again.';
+      case 'audio-capture': return 'No microphone found.';
+      case 'network': return 'Chrome\\u2019s speech service needs an internet connection.';
+      case 'language-not-supported': return 'Speech recognition doesn\\u2019t support this language here.';
+      default: return code ? 'Speech failed: ' + code : '';
+    }
+  }
+  function micIdle() { rec = null; $('mic').classList.remove('on'); $('micLabel').textContent = 'Speak a note'; $('heard').textContent = ''; }
+  if (!SR) {
+    $('mic').disabled = true; $('micLabel').textContent = 'Speaking a note needs Chrome';
+  }
   $('mic').onclick = () => {
+    if (!SR) return;
     if (rec) { rec.stop(); return; }
-    rec = new SR(); rec.interimResults = false; rec.lang = navigator.language || 'en-IN';
-    rec.onresult = e => { const t = Array.from(e.results).map(r => r[0].transcript).join(' '); $('note').value = ($('note').value + ' ' + t).trim(); };
-    rec.onend = () => { rec = null; $('mic').classList.remove('on'); $('mic').textContent = 'Speak a note'; };
-    rec.start(); $('mic').classList.add('on'); $('mic').textContent = 'Listening… tap to stop';
+    $('micMsg').textContent = '';
+    const r = new SR(); rec = r;
+    r.lang = navigator.language || 'en-IN';
+    r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.onresult = e => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) $('note').value = ($('note').value + ' ' + t).trim(); else interim += t;
+      }
+      $('heard').textContent = interim;
+    };
+    r.onerror = e => { $('micMsg').textContent = micMessage(e.error); };
+    r.onend = micIdle;
+    try { r.start(); } catch (e) { micIdle(); $('micMsg').textContent = micMessage(e && e.name === 'InvalidStateError' ? '' : 'not-allowed'); return; }
+    $('mic').classList.add('on'); $('micLabel').textContent = 'Listening… tap to stop';
   };
 
-  // ---------- save ----------
+  // ---------- save: instant for the person, uploads happen in the background ----------
   function status(msg, kind) { $('status').textContent = msg; $('status').className = kind || ''; }
-  function addRecent(text) {
-    const list = JSON.parse(store.getItem('dc.recent') || '[]'); list.unshift(text);
-    store.setItem('dc.recent', JSON.stringify(list.slice(0, 5))); renderRecent();
-  }
-  function renderRecent() {
-    const list = JSON.parse(store.getItem('dc.recent') || '[]');
-    $('recent').innerHTML = list.length ? '<b>Saved recently</b>' : '';
-    list.forEach(t => { const d = document.createElement('div'); d.textContent = t; $('recent').appendChild(d); });
-  }
-  renderRecent();
+  const jobs = []; // { title, payload, ready, state: sending|done|failed, error, row }
+  let running = 0;
+  const CONCURRENCY = 3;
 
-  $('save').onclick = async () => {
-    const note = $('note').value.trim(), url = $('url').value.trim();
-    if (!files.length && !url && !note) { status('Add a photo, a link or a note first.', 'bad'); return; }
-    $('save').disabled = true;
-    try {
-      const jobs = [];
-      if (files.length) {
-        for (let i = 0; i < files.length; i++) {
-          status('Saving photo ' + (i + 1) + ' of ' + files.length + '…');
-          const image = await shrink(files[i]);
-          const res = await send({ image, note, url: i === 0 ? url : '' });
-          if (!res || !res.ok) throw new Error(res && res.error || 'save failed');
-          jobs.push(res.item);
-        }
-      } else {
-        status('Saving…');
-        const res = await send({ url, note });
-        if (!res || !res.ok) throw new Error(res && res.error || 'save failed');
-        jobs.push(res.item);
-      }
-      addRecent(new Date().toLocaleTimeString() + ' · ' + (files.length ? files.length + ' photo' + (files.length > 1 ? 's' : '') : (url || note).slice(0, 60)));
-      files = []; onFiles([]); $('note').value = ''; $('url').value = ''; $('camera').value = ''; $('upload').value = '';
-      status('Saved to your inbox.', 'ok');
-    } catch (err) {
-      status('Not saved: ' + (err && err.message || err), 'bad');
-      if (String(err).includes('passcode')) showSetup(true);
-    } finally {
-      $('save').disabled = false;
+  function paintJob(j) {
+    j.row.className = 'job ' + j.state;
+    j.row.querySelector('.s').textContent = j.state === 'sending' ? 'Sending…' : j.state === 'done' ? 'Saved' : 'Not saved';
+    let b = j.row.querySelector('button');
+    if (j.state === 'failed' && !b) {
+      b = el('button', 'ghost', 'Retry'); b.type = 'button';
+      b.onclick = () => { j.state = 'queued'; j.row.className = 'job sending'; b.remove(); pump(); paintJob(j); };
+      j.row.appendChild(b);
     }
+    if (j.state === 'failed') j.row.title = j.error || '';
+    if (j.state === 'done') setTimeout(() => { if (j.row.parentNode) j.row.remove(); }, 4000);
+  }
+  async function attempt(j) {
+    const payload = Object.assign({}, j.payload);
+    if (j.ready) payload.image = await j.ready;
+    let res;
+    try { res = await send(payload); }
+    catch (e) { res = await send(payload); } // one quiet retry for flaky mobile data
+    if (!res || !res.ok) throw new Error(res && res.error || 'save failed');
+  }
+  function pump() {
+    while (running < CONCURRENCY) {
+      const j = jobs.find(x => x.state === 'queued');
+      if (!j) break;
+      j.state = 'sending'; running++; paintJob(j);
+      attempt(j).then(() => { j.state = 'done'; }, err => {
+        j.state = 'failed'; j.error = String(err && err.message || err);
+        if (/passcode/.test(j.error)) { showSetup(true); status('Wrong passcode. Enter it again.', 'bad'); }
+      }).then(() => { running--; paintJob(j); pump(); });
+    }
+  }
+  function enqueue(title, payload, ready) {
+    const row = el('div', 'job sending');
+    row.appendChild(el('span', 'dot')); row.appendChild(el('span', 't', title)); row.appendChild(el('span', 's', 'Sending…'));
+    $('queue').insertBefore(row, $('queue').firstChild);
+    jobs.push({ title, payload, ready, state: 'queued', row });
+    pump();
+  }
+  window.addEventListener('beforeunload', e => { if (jobs.some(j => j.state === 'queued' || j.state === 'sending')) { e.preventDefault(); e.returnValue = ''; } });
+
+  $('save').onclick = () => {
+    if (!configured()) { showSetup(true); return; }
+    const note = $('note').value.trim(), url = $('url').value.trim();
+    if (!picked.length && !url && !note) { status('Add a photo, a link or a note first.', 'bad'); return; }
+    if (picked.length) {
+      picked.forEach((p, i) => { enqueue('Photo' + (picked.length > 1 ? ' ' + (i + 1) : '') + (note ? ' · ' + note.slice(0, 30) : ''), { note, url: i === 0 ? url : '' }, p.ready); URL.revokeObjectURL(p.thumb); });
+    } else {
+      enqueue(url || note.slice(0, 40), { url, note }, null);
+    }
+    picked = []; renderPreview(); $('note').value = ''; $('url').value = '';
+    if (rec) rec.abort();
+    status('On its way. You can take the next one.', 'ok');
   };
 })();
 </script>

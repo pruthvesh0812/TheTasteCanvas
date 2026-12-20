@@ -10,7 +10,7 @@
     view: { x: 80, y: 60, k: 1 },
     mouse: { x: 400, y: 300 }, // screen, relative to viewport
     carry: null, settings: null, dirty: new Set(), dirtyGroups: new Set(),
-    indexing: new Set(),
+    indexing: new Set(), inspectorOpen: false,
   };
   const els = new Map(); // id -> card element
   const gEls = new Map(); // group id -> element
@@ -51,6 +51,8 @@
 
   // ---------- loading ----------
   async function load(quiet) {
+    if (load.busy && quiet) return;
+    load.busy = true;
     try {
       $('syncState').textContent = 'Syncing…';
       const { items, groups } = await dc.store.list();
@@ -68,6 +70,7 @@
       $('syncState').textContent = (state.settings.mode === 'sheets' ? 'Google Sheets' : 'Local') + ' · ' + state.items.size + ' items';
       autoIndex();
     } catch (e) { $('syncState').textContent = 'Offline'; if (!quiet) fail(e); }
+    finally { load.busy = false; }
   }
 
   // ---------- rendering ----------
@@ -147,16 +150,15 @@
   function renderInspector() {
     const box = $('inspector');
     if (box.contains(document.activeElement) && document.activeElement.matches('input,textarea')) return; // don't clobber typing
-    if (state.selection.size !== 1) {
-      const n = state.selection.size;
-      box.innerHTML = `<div class="muted pad">${n ? n + ' items selected. Press / to gather within them, G to group, or Synthesize brief.' : 'Select one item to see its details.'}</div>`;
-      return;
-    }
-    const it = state.items.get([...state.selection][0]);
-    if (!it) { box.innerHTML = ''; return; }
+    if (state.selection.size !== 1) state.inspectorOpen = false;
+    const it = state.selection.size === 1 ? state.items.get([...state.selection][0]) : null;
+    const open = !!(it && state.inspectorOpen);
+    box.hidden = !open; document.body.classList.toggle('inspectorOpen', open);
+    if (!open) { box.innerHTML = ''; return; }
     const list = (arr) => (arr || []).length ? `<ul>${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<div class="muted">–</div>';
     const o = M.orientation(it);
     box.innerHTML = `
+      <button class="close" id="aClose" title="Close details" aria-label="Close details">×</button>
       ${it.imageRef ? `<div class="preview"><img src="${imgUrl(it.imageRef)}"></div>` : ''}
       <div class="sec">
         <label>Title</label><input id="fTitle" value="${esc(it.title)}">
@@ -179,6 +181,7 @@
         <button id="aDelete" class="danger">Delete</button>
       </div>`;
     const save = patch => { Object.assign(it, patch); markDirty([it.id]); renderCards(); renderInbox(); };
+    $('aClose').onclick = () => { state.inspectorOpen = false; renderInspector(); };
     $('fTitle').onchange = e => save({ title: e.target.value.trim() });
     $('fNote').onchange = e => save({ note: e.target.value });
     $('fTags').onchange = e => save({ tags: e.target.value.split(',').map(s => s.trim()).filter(Boolean) });
@@ -246,6 +249,7 @@
     if (!additive) state.selection.clear();
     ids.forEach(id => additive && state.selection.has(id) && ids.length === 1 ? state.selection.delete(id) : state.selection.add(id));
     state.selectedGroup = null;
+    state.inspectorOpen = state.selection.size === 1; // details open only when one item is clicked
     renderCards(); renderGroups(); renderInbox(); renderInspector();
   }
 
@@ -319,6 +323,7 @@
   vp.addEventListener('pointerup', () => {
     if (!drag) return;
     vp.classList.remove('panning');
+    if (drag.type === 'move' && !drag.moved && state.selection.size === 1 && !state.inspectorOpen) { state.inspectorOpen = true; renderInspector(); }
     if (drag.type === 'move' && drag.moved) {
       drag.orig.forEach(o => { o.it.groupId = groupAt(o.it); });
       markDirty(drag.orig.map(o => o.it.id));
@@ -523,7 +528,7 @@
     });
     state.carry = { ids: items.map(i => i.id), originals, offsets: items.map((it) => ({ dx: it.x - c.x, dy: it.y - c.y })), landing: true };
     setTimeout(() => { if (state.carry) { state.carry.landing = false; items.forEach(it => els.get(it.id) && els.get(it.id).classList.remove('flying')); } }, 400);
-    state.selection = new Set(state.carry.ids);
+    state.selection = new Set(state.carry.ids); state.inspectorOpen = false;
     $('carryHint').hidden = false;
     renderInbox(); renderInspector();
   }
@@ -626,6 +631,53 @@
   }
   function closeModal() { $('modal').hidden = true; $('modalBox').innerHTML = ''; vp.focus(); }
 
+
+  // ---------- lens: hover over an item to read its attributes ----------
+  const lens = { on: false, id: '', h: 0 };
+  const lensEl = $('lens'), lensCard = $('lensCard');
+  const lensList = a => (a || []).length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const lensChips = a => (a || []).length ? `<div class="chips">${a.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : '';
+  function lensHtml(it) {
+    const sec = (k, v) => v ? `<div class="lk">${k}</div>${v}` : '';
+    const o = M.orientation(it);
+    const meta = [it.kind, o, it.width ? it.width + '×' + it.height : '', it.source, String(it.createdAt || '').slice(0, 10)].filter(Boolean).join(' · ');
+    const sw = (it.colors || []).length ? `<div class="sw">${it.colors.map(c => `<i style="background:${esc(c)}" title="${esc(c)}"></i>`).join('')}</div>` : '';
+    const analysed = it.subject || it.description || it.summary || (it.details || []).length || (it.uses || []).length;
+    return `<div class="lt">${esc(label(it))}</div><div class="muted">${esc(meta)}</div>`
+      + sec('Subject', it.subject ? esc(it.subject) : '') + sec('Description', esc(it.description || it.summary || ''))
+      + sec('Your note', esc(it.note || '')) + sec('Tags', lensChips(it.tags)) + sec('Colors', sw)
+      + sec('Details worth noticing', lensList(it.details)) + sec('Could inspire', lensList(it.uses))
+      + (!analysed && it.kind !== 'note' ? `<div class="empty" style="margin-top:8px">${state.indexing.has(it.id) ? 'Indexing…' : 'Not analysed yet. With an AI key (Settings) the lens also shows subject, details and uses.'}</div>` : '');
+  }
+  function lensTarget(t) {
+    const el = t instanceof Element ? t.closest('.card, .inboxItem') : null;
+    return el && el.dataset.id && state.items.has(el.dataset.id) ? el : null;
+  }
+  function setLens(on) {
+    lens.on = on; document.body.classList.toggle('lensOn', on); $('btnLens').classList.toggle('on', on);
+    lensEl.hidden = true; lens.id = ''; lensCard.innerHTML = '';
+    els.forEach(el => el.classList.remove('lensHit'));
+    if (on) toast('Lens on. Hover an item to see its attributes. Press L or Esc to put it away.');
+  }
+  function lensMove(e) {
+    if (!lens.on) return;
+    if (e.target instanceof Element && e.target.closest('#dock, #inspector, #modal, #selector')) { lensEl.hidden = true; return; }
+    lensEl.hidden = false;
+    lensEl.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    const hit = lensTarget(e.target), id = hit ? hit.dataset.id : '';
+    if (id !== lens.id) {
+      els.forEach((el, k) => el.classList.toggle('lensHit', k === id));
+      lens.id = id; lensEl.classList.toggle('hit', !!id);
+      lensCard.innerHTML = id ? lensHtml(state.items.get(id)) : '';
+      lens.h = lensCard.offsetHeight;
+    }
+    lensEl.classList.toggle('flip', e.clientX > window.innerWidth - 400);
+    if (id) lensCard.style.top = Math.max(12 - e.clientY, Math.min(-60, window.innerHeight - 12 - e.clientY - lens.h)) + 'px';
+  }
+  document.addEventListener('mousemove', lensMove);
+  document.addEventListener('mouseleave', () => { if (lens.on) lensEl.hidden = true; });
+  $('btnLens').onclick = () => setLens(!lens.on);
+
   // ---------- keyboard ----------
   document.addEventListener('keydown', e => {
     if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(); return; }
@@ -635,7 +687,8 @@
     if (e.key === '/' || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); openSelector(); }
     else if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey) createGroup();
     else if (e.key.toLowerCase() === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); select(placed().map(i => i.id), false); }
-    else if (e.key === 'Escape') { state.selection.clear(); state.selectedGroup = null; renderAll(); }
+    else if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey) setLens(!lens.on);
+    else if (e.key === 'Escape') { if (lens.on) { setLens(false); return; } state.selection.clear(); state.selectedGroup = null; renderAll(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') {
       if (state.selectedGroup) {
         const id = state.selectedGroup; state.groups.delete(id); state.selectedGroup = null;
@@ -656,6 +709,6 @@
     state.settings = await dc.settings.get();
     applyView();
     await load();
-    setInterval(() => { if (state.settings.mode === 'sheets' && !state.carry && !drag) load(true); }, 20000);
+    setInterval(() => { if (state.settings.mode === 'sheets' && !state.carry && !drag) load(true); }, 10000);
   })();
 })();

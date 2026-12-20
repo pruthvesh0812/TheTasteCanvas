@@ -50,7 +50,11 @@ To check the script's logic without Google: `node backend/test/sheet-script.test
 
 Open the `/exec` URL in Chrome on your phone, enter the passcode once, then **⋮ > Add to Home screen**. That gives you a one-tap icon.
 
-The page has: Take photo (opens the camera), Upload (several at once), a link box (Reddit, YouTube, Instagram, articles, papers), a note, and "Speak a note" (Chrome's dictation). Photos are shrunk to 1600 px before upload. Everything lands in the inbox.
+The page has: Take photo (opens the camera), Upload (several at once), a link box (Reddit, YouTube, Instagram, articles, papers), a note, and "Speak a note" (Chrome's dictation). Photos are shrunk to 1600 px in the background as soon as you pick them, and Save returns at once: uploads continue in the background (three at a time, with a Retry button if one fails). Everything lands in the inbox.
+
+**Speak a note and Google's page frame:** Chrome only lets a page use the microphone if it is the top-level page. Apps Script always serves the `/exec` page inside a Google frame, which blocks dictation (the page says so when it happens). To dictate, host `capture/index.html` on any https static host (GitHub Pages, Netlify, Cloudflare Pages), open it on your phone, and enter your `/exec` URL and passcode once. Photos, links and typed notes work from either page.
+
+After editing `capture/index.html`, run `node backend/scripts/sync-capture.js` to copy it into `Code.gs` (`--check` verifies they match), then deploy a new version.
 
 ## 3. Desktop app
 
@@ -84,16 +88,19 @@ Open **Settings**:
 - **Where your library lives**: "Google Sheets", paste the `/exec` URL and the passcode. ("On this computer only" works with no setup, for trying it out.)
 - **AI provider and keys** (optional, see above): turn on photo indexing, smart gather and brief generation. The passcode is stored encrypted with the OS keychain where available.
 
-The app checks for new phone captures every 20 seconds (or press **Sync**).
+The app checks for new phone captures every 10 seconds (or press **Sync**).
 
 ### Using the canvas
 
 | Do this | How |
 |---|---|
 | Put an item on the canvas | Drag it from the inbox, or "Place on canvas" in the inspector |
-| Add images from the computer | Drop files on the canvas, paste an image (Ctrl+V), or **Add images** |
+| Tools | The vertical icon bar at the bottom right (hover an icon for its name): add images, add link or note, gather, group, synthesize, lens, sync, zoom, settings |
+| Add images from the computer | Drop files on the canvas, paste an image (Ctrl+V), or the **Add images** icon |
 | Add a link or note | Paste a URL or text on the canvas, or **Add link or note** |
 | Pan / zoom | Scroll or trackpad to pan, middle-drag or Space+drag to pan, Ctrl+scroll to zoom |
+| **Lens** | Press **L** (or the lens icon), then hover over any item on the canvas or in the inbox to see its attributes: subject, description, tags, colors, details, uses. **Esc** or **L** puts it away |
+| Details panel | Closed by default. Click one item to open it on the right (close with ×); it closes when you click empty canvas or select several |
 | Select | Click, Shift+click, or drag a box on empty canvas; Ctrl+A selects everything |
 | **Gather** | Press `/` (or Ctrl+K), type e.g. `portrait`. Matches light up as you type. **Enter** flies them to your cursor, move the mouse to carry them, click to drop, Esc puts them back |
 | Gather scope | With 2+ items selected it searches only the selection. **Tab** switches between selection, whole canvas, canvas + inbox |
