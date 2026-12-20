@@ -130,3 +130,20 @@ The renderer only talks to the interface in `desktop/src/store.js` (`list`, `sav
 - Video frame grabs, and reading Instagram or Reddit pages that need sign-in (those links save with the URL and your note only).
 - Undo, multi-user, and conflict handling if two devices move the same item at the same moment (last save wins).
 - Deleting an item in Sheets mode leaves its photo in the Drive folder.
+
+## 4. Web version on GitHub Pages (works on any laptop, nothing to install)
+
+The same canvas runs in the browser. `node web/build.js` assembles it into `_site/` (the canvas at `/`, the phone page at `/capture/`), and a workflow publishes it on every push to `main`.
+
+**One-time setup, in the repo on github.com:**
+1. Settings > Pages > Build and deployment > **Source: GitHub Actions**. (Not "Deploy from a branch": the site is assembled from two folders, so it is built by the workflow.)
+2. Push to `main` (or Actions > Deploy site > Run workflow). After about a minute the site is at `https://<your-user>.github.io/<repo>/`.
+
+**Using it:** open the site, then **Settings**.
+- To use the same library as your phone and desktop app on any laptop: pick "Google Sheets", paste your `/exec` URL and passcode. Do this once per browser.
+- "On this computer only" keeps the library in this browser (IndexedDB), with no setup.
+- AI (indexing, smart gather, briefs): paste an OpenRouter or Gemini key in Settings. Calls go straight from the browser to the provider.
+
+Settings, keys and the passcode are stored in that browser's local storage, never in the repo. Only use the site on laptops you trust, and do not paste a key into a shared computer.
+
+Differences from the desktop app: a browser can't read other sites' pages, so a saved link is titled from its address (and the AI, if a key is set, works from the address and your note) instead of reading the page and its preview image. **Export bundle** writes the full folder in Chrome or Edge, and only `brief.md` elsewhere. Photos are shrunk to 1600 px in the browser, as on desktop.

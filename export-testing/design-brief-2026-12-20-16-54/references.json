@@ -1,0 +1,56 @@
+[
+  {
+    "file": "refs/01-ornate-floral-rug-motif.jpg",
+    "title": "Ornate Floral Rug Motif",
+    "note": "The intricate design and how the floral patterns merge into one another .. can be used for the insta post and sites where floral theme is there",
+    "url": "",
+    "subject": "A close-up view of a richly patterned, traditional carpet with intricate botanical and arch designs.",
+    "description": "The image features densely layered floral motifs embedded within distinct arched, multi-lobed frames against a vibrant crimson background. Delicate leafy branches weave seamlessly from dark fields into lighter yellow sections, demonstrating traditional textile craftsmanship.",
+    "colors": [
+      "#b81414",
+      "#fae362",
+      "#111111",
+      "#3a6b38",
+      "#ffffff"
+    ],
+    "tags": [
+      "close-up",
+      "texture",
+      "pattern",
+      "floral",
+      "textile",
+      "carpet",
+      "traditional",
+      "ornate",
+      "symmetry",
+      "red"
+    ]
+  },
+  {
+    "file": "refs/02-polished-wood-grain.jpg",
+    "title": "Polished Wood Grain",
+    "note": "The wooden finish with oil finish, can be used for web design and as a real photo top. More also the merging of the different shades of wood is superb",
+    "url": "",
+    "subject": "A close-up photograph of a wooden surface showing natural grain and an oil finish.",
+    "description": "The surface features vertical wooden planks with warm, shifting brown tones and a glossy sheen. The natural grain patterns blend fluidly, creating a rich organic texture.",
+    "colors": [
+      "#8B5A2B",
+      "#D2B48C",
+      "#5C3A21",
+      "#A0522D",
+      "#CD853F"
+    ],
+    "tags": [
+      "wood",
+      "texture",
+      "pattern",
+      "close-up",
+      "natural",
+      "organic",
+      "grain",
+      "surface",
+      "material",
+      "brown"
+    ]
+  }
+]

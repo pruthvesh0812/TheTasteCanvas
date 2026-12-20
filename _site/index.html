@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://openrouter.ai https://generativelanguage.googleapis.com">
+<title>The Taste Canvas</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="capture/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<aside id="inbox">
+  <div class="inboxHead"><strong class="brand">The Taste Canvas</strong></div>
+  <div class="inboxSub"><b>Inbox</b> <span id="inboxCount"></span><span class="grow"></span><span id="syncState"></span></div>
+  <input id="inboxFilter" type="search" placeholder="Filter inbox">
+  <div id="inboxList"></div>
+</aside>
+
+<main id="viewport" tabindex="0">
+  <div id="world"></div>
+  <div id="marquee"></div>
+  <div id="emptyHint">Drag items from the inbox, drop image files here, or paste a link with Ctrl+V.<br>Select items, press <kbd>/</kbd> and type a word to gather matches at your cursor.</div>
+</main>
+
+<aside id="inspector" hidden></aside>
+
+<nav id="dock" aria-label="Canvas tools">
+  <button id="btnAddImages" class="dockBtn" data-tip="Add images (or drop files on the canvas)" aria-label="Add images (or drop files on the canvas)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg></button>
+  <button id="btnAddLink" class="dockBtn" data-tip="Add a link or note" aria-label="Add a link or note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></button>
+  <span class="dockSep"></span>
+  <button id="btnGather" class="dockBtn" data-tip="Gather: type a word and pull matching items to your cursor (/)" aria-label="Gather: type a word and pull matching items to your cursor (/)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="8.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M5 14.5l2 2M19 14.5l-2 2"/></svg></button>
+  <button id="btnGroup" class="dockBtn" data-tip="Group the selected items (G)" aria-label="Group the selected items (G)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" stroke-dasharray="3 3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg></button>
+  <button id="btnSynth" class="dockBtn" data-tip="Synthesize the selected items into a creative brief" aria-label="Synthesize the selected items into a creative brief"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></button>
+  <button id="btnLens" class="dockBtn" data-tip="Lens: hover over an item to see its attributes (L)" aria-label="Lens: hover over an item to see its attributes (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button>
+  <span class="dockSep"></span>
+  <button id="btnSync" class="dockBtn" data-tip="Fetch new captures now" aria-label="Fetch new captures now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 00-14.5-4M4 4v3.5h3.5M4 13a8 8 0 0014.5 4M20 20v-3.5h-3.5"/></svg></button>
+  <button id="btnZoomIn" class="dockBtn" data-tip="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/></svg></button>
+  <span id="zoomLabel" data-tip="Current zoom">100%</span>
+  <button id="btnZoomOut" class="dockBtn" data-tip="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6"/></svg></button>
+  <button id="btnSettings" class="dockBtn" data-tip="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6"/></svg></button>
+</nav>
+
+<div id="lens" hidden><div class="lensRing"></div><div id="lensCard"></div></div>
+
+<div id="selector" hidden>
+  <input id="selectorInput" placeholder="Type to gather, e.g. portrait" autocomplete="off" spellcheck="false">
+  <div class="selectorMeta">
+    <span id="selectorScope"></span>
+    <span id="selectorCount"></span>
+  </div>
+  <div class="selectorHelp"><kbd>Enter</kbd> gather · <kbd>Shift</kbd>+<kbd>Enter</kbd> smart gather (AI) · <kbd>Tab</kbd> scope · <kbd>Esc</kbd> close</div>
+</div>
+
+<div id="carryHint" hidden>Move the mouse to carry them. Click to drop. <kbd>Esc</kbd> puts them back.</div>
+
+<div id="modal" hidden><div id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script src="ai.js"></script>
+<script src="dc-web.js"></script>
+<script src="match.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

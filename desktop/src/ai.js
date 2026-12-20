@@ -6,6 +6,9 @@
  * If OpenRouter is picked but has no key and a Gemini key is set, Gemini is used.
  */
 
+const ENV = (typeof process !== 'undefined' && process.env) || {};
+const b64 = img => img.base64 || img.buffer.toString('base64'); // desktop passes a Buffer, the browser build passes base64
+
 const DEFAULTS = {
   openrouterModel: '~google/gemini-flash-latest',
   geminiModel: 'gemini-flash-latest',
@@ -31,8 +34,8 @@ async function readJson(res, who) {
 }
 
 async function viaOpenRouter(r, { system, text, images = [], maxTokens }) {
-  const content = [{ type: 'text', text }].concat(images.map(img => ({ type: 'image_url', image_url: { url: `data:${img.mime};base64,${img.buffer.toString('base64')}` } })));
-  const res = await fetch((process.env.OPENROUTER_BASE_URL || DEFAULTS.openrouterBase) + '/chat/completions', {
+  const content = [{ type: 'text', text }].concat(images.map(img => ({ type: 'image_url', image_url: { url: `data:${img.mime};base64,${b64(img)}` } })));
+  const res = await fetch((ENV.OPENROUTER_BASE_URL || DEFAULTS.openrouterBase) + '/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${r.key}`, 'Content-Type': 'application/json', 'X-Title': 'The Taste Canvas' },
     body: JSON.stringify({ model: r.model, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content }] }),
@@ -46,10 +49,10 @@ async function viaOpenRouter(r, { system, text, images = [], maxTokens }) {
 }
 
 async function viaGemini(r, { system, text, images = [], maxTokens, json }) {
-  const parts = images.map(img => ({ inline_data: { mime_type: img.mime, data: img.buffer.toString('base64') } })).concat([{ text }]);
+  const parts = images.map(img => ({ inline_data: { mime_type: img.mime, data: b64(img) } })).concat([{ text }]);
   const generationConfig = { maxOutputTokens: maxTokens };
   if (json) generationConfig.responseMimeType = 'application/json';
-  const res = await fetch(`${process.env.GEMINI_BASE_URL || DEFAULTS.geminiBase}/models/${encodeURIComponent(r.model)}:generateContent`, {
+  const res = await fetch(`${ENV.GEMINI_BASE_URL || DEFAULTS.geminiBase}/models/${encodeURIComponent(r.model)}:generateContent`, {
     method: 'POST',
     headers: { 'x-goog-api-key': r.key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig }),
@@ -144,4 +147,5 @@ Write the brief in Markdown with these sections:
   return ask(cfg, { system: SYNTH_SYSTEM, text, images, maxTokens: 12000 });
 }
 
-module.exports = { resolve, indexImage, indexLink, smartMatch, synthesize, DEFAULTS };
+const api = { resolve, indexImage, indexLink, smartMatch, synthesize, DEFAULTS };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else window.DCAI = api;

@@ -19,7 +19,8 @@
   // ---------- helpers ----------
   const toast = (msg, ms = 2600) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); };
   const fail = err => toast('Something went wrong: ' + (err && err.message || err), 5000);
-  const imgUrl = ref => 'dcimg://img/' + encodeURIComponent(ref);
+  const imgUrl = window.dcImgUrl || (ref => 'dcimg://img/' + encodeURIComponent(ref)); // the web build swaps in blob URLs
+  const imgUrlAsync = window.dcImgUrlAsync || (async ref => imgUrl(ref));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
   const toWorld = (sx, sy) => ({ x: (sx - state.view.x) / state.view.k, y: (sy - state.view.y) / state.view.k });
@@ -198,6 +199,7 @@
   // ---------- indexing (Stage 1) ----------
   function extractColors(it) {
     if (it.kind !== 'image' || (it.colors || []).length || !it.imageRef) return;
+    imgUrlAsync(it.imageRef).then(src => {
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = () => {
       const c = document.createElement('canvas'); const s = 48; c.width = s; c.height = s;
@@ -213,7 +215,8 @@
       if (!it.width) { it.width = img.naturalWidth; it.height = img.naturalHeight; }
       markDirty([it.id]); renderCards(); if (state.selection.has(it.id)) renderInspector();
     };
-    img.src = imgUrl(it.imageRef);
+    img.src = src;
+    }).catch(() => {});
   }
 
   async function indexItem(it, loud) {

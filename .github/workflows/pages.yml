@@ -1,10 +1,10 @@
-# Publishes the phone capture page (capture/) to GitHub Pages.
+# Publishes the canvas web app (at /) and the phone capture page (at /capture/) to GitHub Pages.
 # One-time setup: repo Settings > Pages > Source: "GitHub Actions".
-name: Deploy capture page
+name: Deploy site
 on:
   push:
     branches: [main]
-    paths: ['capture/**', '.github/workflows/pages.yml']
+    paths: ['capture/**', 'desktop/renderer/**', 'desktop/src/ai.js', 'web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,8 +17,11 @@ jobs:
     environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node web/build.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-        with: { path: capture }
+        with: { path: _site }
       - id: deployment
         uses: actions/deploy-pages@v4
