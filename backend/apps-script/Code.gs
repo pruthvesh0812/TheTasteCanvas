@@ -290,6 +290,8 @@ const CAPTURE_HTML = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#f7f3ec">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>The Taste Canvas capture</title>
 <style>
   /* Same paper-and-ink tokens as ThinkingCanvas: the interface defers, your captures stay vivid. */

@@ -52,7 +52,7 @@ Open the `/exec` URL in Chrome on your phone, enter the passcode once, then **â‹
 
 The page has: Take photo (opens the camera), Upload (several at once), a link box (Reddit, YouTube, Instagram, articles, papers), a note, and "Speak a note" (Chrome's dictation). Photos are shrunk to 1600 px in the background as soon as you pick them, and Save returns at once: uploads continue in the background (three at a time, with a Retry button if one fails). Everything lands in the inbox.
 
-**Speak a note and Google's page frame:** Chrome only lets a page use the microphone if it is the top-level page. Apps Script always serves the `/exec` page inside a Google frame, which blocks dictation (the page says so when it happens). To dictate, host `capture/index.html` on any https static host (GitHub Pages, Netlify, Cloudflare Pages), open it on your phone, and enter your `/exec` URL and passcode once. Photos, links and typed notes work from either page.
+**Speak a note and Google's page frame:** Chrome only lets a page use the microphone if it is the top-level page. Apps Script always serves the `/exec` page inside a Google frame, which blocks dictation (the page says so when it happens). To dictate, host the `capture/` folder on any https static host. For GitHub Pages this repo already has a workflow: push to `main`, then in the repo go to Settings > Pages > Source and choose "GitHub Actions". The page appears at `https://<your-user>.github.io/<repo>/`. Open it on your phone, and enter your `/exec` URL and passcode once. Photos, links and typed notes work from either page.
 
 After editing `capture/index.html`, run `node backend/scripts/sync-capture.js` to copy it into `Code.gs` (`--check` verifies they match), then deploy a new version.
 
