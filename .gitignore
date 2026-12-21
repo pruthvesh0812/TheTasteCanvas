@@ -3,3 +3,6 @@ node_modules/
 .DS_Store
 export-testing
 _site/
+
+mcp/config.json
+mcp/.cache/

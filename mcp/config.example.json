@@ -1,0 +1,9 @@
+{
+  "endpoint": "https://script.google.com/macros/s/PASTE_YOUR_DEPLOYMENT_ID/exec",
+  "passcode": "the same passcode you set in Script Properties",
+  "ai": {
+    "provider": "gemini",
+    "geminiKey": "optional: only for ask_canvas (plain-language search)",
+    "openrouterKey": ""
+  }
+}
